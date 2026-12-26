@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       what: { description: "draw, programs, compile, fxc or hlsl", default: draw }
-      url: { description: "the site; empty: build this branch and use that", default: "https://vaninci.com" }
+      url: { description: "the site, or branch: build this branch and use that", default: "https://vaninci.com" }
 permissions: { contents: read }
 jobs:
   look:
@@ -28,7 +28,7 @@ jobs:
           if [ "${{ inputs.what }}" = hlsl ]; then node tools/windows-hlsl.mjs trial ${{ matrix.part }}/8; exit; fi
           if [ "${{ inputs.what }}" = fxc ]; then node tools/windows-fxc.mjs trial out ${{ matrix.part }}/2; exit; fi
           URL="${{ inputs.url }}"
-          if [ -z "$URL" ]; then npm run build > build.txt 2>&1 || { tail -20 build.txt; exit 1; }; URL=http://localhost:4400; PORT=4400 DATA_DIR=data node server/index.ts > server.txt 2>&1 & sleep 5; fi
+          if [ "$URL" = branch ]; then npm run build > build.txt 2>&1 || { tail -20 build.txt; exit 1; }; URL=http://localhost:4400; PORT=4400 DATA_DIR=data node server/index.ts > server.txt 2>&1 & for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4400/ && break; sleep 1; done; echo "== the branch itself, $(git rev-parse --short HEAD)"; fi
           if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs $BROWSER $URL out; else node tools/windows.mjs $BROWSER $URL out; fi
       - uses: actions/upload-artifact@v4
         if: always() && !contains('compile hlsl', inputs.what) && matrix.part <= 2
