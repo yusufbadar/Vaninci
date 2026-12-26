@@ -504,13 +504,15 @@ void light(inout Touch t, Field f, vec4 r0, vec4 r1, vec4 r2){
 
 void hand(inout Touch t, Field f, vec4 r0, vec4 r1, vec4 r2){
   bool wide = f.mat <= 2 || f.mat == 4; if (uPass == 0 && !wide || uPass == 5 && wide) { t.alpha = 0.0; return; } mood = moodAt(f.p);
-  if (f.mat == 4) water(t, f, r0, r1, r2);
-  else if (f.mat == 1 || f.mat == 2) sky(t, f, r0, r1, r2);
-  else if (f.mat == 0) wall(t, f, r0, r1, r2);
-  else if (f.mat == 3) light(t, f, r0, r1, r2);
-  else if (f.mat == 7) leaves(t, f, r0, r1, r2);
-  else if (f.mat == 5 || f.mat == 6) meadow(t, f, r0, r1, r2);
-  else things(t, f, r0, r1, r2);
+#if SUBJECT == 0
+  water(t, f, r0, r1, r2);
+#elif SUBJECT == 1
+  if (f.mat == 1 || f.mat == 2) sky(t, f, r0, r1, r2); else if (f.mat == 0) wall(t, f, r0, r1, r2); else light(t, f, r0, r1, r2);
+#elif SUBJECT == 2
+  if (f.mat == 7) leaves(t, f, r0, r1, r2); else meadow(t, f, r0, r1, r2);
+#else
+  things(t, f, r0, r1, r2);
+#endif
   if (t.alpha == 0.0) return; if (rim > 0.0) alongRim(t, f, rim, r2.x); if (slack >= 0.0) stayIn(t, f.part, slack);
   if (f.mat == 12 && f.glow > 0.01 && uPass != 5) t.p.x += sway(f.p);
   if (uMode == 0 && f.mat > 4 && f.mat != 6) { float day = 1.0 - uNight;
