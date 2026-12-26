@@ -1,18 +1,33 @@
-# Draws on the running site in Chrome and Edge on Windows. Only by hand: Actions, "windows", Run workflow. It publishes nothing.
+# Draws on the running site in Chrome and Edge on Windows, and times the paint programs. Only by hand. It publishes nothing.
 name: windows
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      what: { description: "draw, programs or compile", default: draw }
+      url: { description: "the site; empty: build this branch and use that", default: "https://vaninci.com" }
 permissions: { contents: read }
 jobs:
-  draw:
+  look:
     runs-on: windows-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { browser: [chrome, edge] } }
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] } }
     steps:
       - uses: actions/checkout@v4
+        if: inputs.what == 'compile' || matrix.part <= 2
       - uses: actions/setup-node@v4
+        if: inputs.what == 'compile' || matrix.part <= 2
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node tools/windows.mjs ${{ matrix.browser }} https://vaninci.com out
+        if: inputs.what == 'compile' || matrix.part <= 2
+      - name: look
+        if: inputs.what == 'compile' || matrix.part <= 2
+        shell: bash
+        run: |
+          BROWSER=$([ "${{ matrix.part }}" = 2 ] && echo edge || echo chrome)
+          if [ "${{ inputs.what }}" = compile ]; then node tools/windows-compile.mjs chrome trial ${{ matrix.part }}/8; exit; fi
+          URL="${{ inputs.url }}"
+          if [ -z "$URL" ]; then npm run build > build.txt 2>&1 || { tail -20 build.txt; exit 1; }; URL=http://localhost:4400; PORT=4400 DATA_DIR=data node server/index.ts > server.txt 2>&1 & sleep 5; fi
+          if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs $BROWSER $URL out; else node tools/windows.mjs $BROWSER $URL out; fi
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "${{ matrix.browser }}", path: out }
+        if: always() && inputs.what != 'compile' && matrix.part <= 2
+        with: { name: "part-${{ matrix.part }}", path: out }
