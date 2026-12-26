@@ -1,0 +1,20 @@
+/* Hallmark · genre: modern-minimal · shape: glass controls over a painting · theme: custom · surface: glass · contrast: pass · v2.0.0 */
+/* Never call a class of ours "glass": liquid-glass-react's own box uses that name. */
+.frost { color: var(--glass-ink); background: var(--glass-fill); -webkit-backdrop-filter: blur(20px) saturate(var(--glass-hue)); backdrop-filter: blur(20px) saturate(var(--glass-hue)); box-shadow: inset 0 0 0 1px var(--glass-shine), 0 0 0 1px var(--glass-line); }
+.frost__body { position: relative; display: flex; padding: var(--space-2xs); border-radius: inherit; }
+.frost__lens { position: absolute; inset: 0; pointer-events: none; font-size: 0; line-height: 0; }
+/* The library's two rim layers use mix-blend-mode, which blinds every backdrop filter near them, its own included. We draw the rim. */
+.frost__lens > span { display: none !important; }
+.frost__lens .glass { box-shadow: none !important; }
+/* Rounded here and nowhere above: the bent layer ignores the corners of its parents, and a clip on a parent would leave it nothing to bend. */
+.frost__lens .glass__warp { border-radius: var(--lens); }
+/* Only once the lens is there: a filter on the parent would leave the lens nothing to bend. */
+.frost:has(> .frost__lens) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.frost:has(> .frost__lens) > .frost__body { background: var(--glass-fill); box-shadow: inset 0 0 0 1px var(--glass-shine), 0 0 0 1px var(--glass-line); }
+.frost :focus-visible, .frost:focus-visible { outline-color: var(--glass-ink); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) { .frost { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+.onglass { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: var(--radius-full); color: var(--glass-ink); transition: background-color var(--dur-micro) var(--ease-out); }
+.onglass--text { inline-size: auto; grid-auto-flow: column; gap: var(--space-2xs); padding-inline: var(--space-sm) var(--space-xs); font: 500 0.875rem/1.25rem var(--font-sans); white-space: nowrap; }
+@media (hover: hover) { .onglass:hover { background: var(--glass-shine); } }
+.onglass:active { background: var(--glass-solid); }

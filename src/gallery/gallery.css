@@ -1,0 +1,115 @@
+/* Hallmark · genre: modern-minimal · shape: picture wall and single work · theme: custom · surface: absolute · contrast: pass · v2.0.0 */
+
+.picture { position: relative; display: block; aspect-ratio: 5 / 4; border-radius: var(--radius-board); overflow: clip; background: var(--ground, var(--color-fill)); }
+/* no colour in the dark but gray, until the painting brings it */
+:root[data-theme="dark"] .picture { background: var(--color-fill); }
+:root[data-theme="dark"] .picture__lost { color: var(--color-ink); }
+.picture::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-hairline); pointer-events: none; }
+.picture img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.picture img[data-on] { opacity: 1; }
+/* the drawing it was made from: a small sheet in the corner that comes closer under the mouse */
+.picture .picture__paper { position: absolute; z-index: 1; inset-inline-start: 4%; inset-block-end: 5%; inline-size: 25%; block-size: auto; aspect-ratio: 5 / 4; border-radius: 6px; background: var(--canvas-paper); box-shadow: 0 0 0 1px var(--canvas-press), 0 2px 10px var(--canvas-shadow); transform-origin: 0 100%; transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-long) var(--ease-out); }
+@media (hover: hover) { .card:hover .picture__paper { transform: scale(1.96); } }
+.card:focus-visible .picture__paper { transform: scale(1.96); }
+@media (prefers-reduced-motion: reduce) { .picture .picture__paper { transition: opacity var(--dur-short) var(--ease-out); } }
+.picture__lost { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--space-md); text-align: center; color: var(--canvas-ink); }
+
+/* ---------------------------------------------------------------- the wall */
+.wall { padding-block-start: var(--space-2xl); }
+.wall__head { display: grid; gap: var(--space-sm); margin-block-end: var(--space-xl); }
+.wall__head .pill { margin-block-start: var(--space-xs); }
+.wall__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-block-end: var(--space-lg); min-inline-size: 0; }
+.tabs { display: flex; gap: var(--space-2xs); min-inline-size: 0; overflow-x: auto; scrollbar-width: none; margin: -4px; padding: 4px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { position: relative; flex: none; display: flex; align-items: center; block-size: 36px; padding-inline: var(--space-sm); border-radius: var(--radius-full); font: 500 0.875rem/1.25rem var(--font-sans); color: var(--color-muted); cursor: pointer; transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.tab:has(:checked) { background: var(--color-fill); color: var(--color-ink); }
+.tab:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (hover: hover) { .tab:hover { color: var(--color-ink); } }
+.pick select { appearance: none; block-size: 36px; padding-inline: var(--space-md) 36px; border: 0; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--color-edge); background: no-repeat right 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23808080' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); font: 500 0.875rem/1.25rem var(--font-sans); cursor: pointer; }
+
+.pick--who { display: none; }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xl) var(--space-xl); list-style: none; margin: 0; padding: 0; }
+.card { display: block; color: inherit; border-radius: var(--radius-board); }
+.card:focus-visible { outline-offset: 4px; }
+.card__row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-block-start: var(--space-sm); }
+.card__name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-underline-offset: 3px; }
+.card__loves { flex: none; color: var(--color-muted); }
+.card__by { display: block; margin-block-start: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .card:hover .card__name { text-decoration: underline 1px; } }
+.wall__note { display: grid; justify-items: start; gap: var(--space-md); padding-block: var(--space-xl) var(--space-3xl); }
+.wall__more { display: grid; justify-items: center; gap: var(--space-sm); padding-block-start: var(--space-3xl); }
+.wall__away, .textual--grave { color: var(--color-error); }
+
+/* ---------------------------------------------------------------- one painting */
+/* never wider than the window can show whole */
+.piece { display: grid; grid-template-columns: minmax(0, min((100% - var(--space-xl)) * 2 / 3, (100svh - 52px - 2 * var(--space-lg)) * 1.25)) minmax(0, 1fr); gap: var(--space-xl); align-items: start; padding-block-start: var(--space-lg); }
+/* on its way: whatever comes after it waits below the window, or it would jump when the words arrive */
+.piece[aria-busy="true"] { min-block-size: 100svh; align-content: start; }
+.piece__painting { position: relative; }
+.piece__painting > .picture { view-transition-class: art; }
+.piece__live { position: absolute; inset: 0; border-radius: var(--radius-board); overflow: clip; opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.piece__live[data-on] { opacity: 1; }
+.piece__live .painting__canvas { display: block; inline-size: 100%; block-size: 100%; }
+.piece__hold { position: absolute; inset: var(--space-sm) var(--space-sm) auto auto; }
+.piece__facts { display: grid; gap: var(--space-lg); justify-items: start; min-inline-size: 0; overflow-wrap: anywhere; }
+.piece__head { display: grid; gap: var(--space-2xs); min-inline-size: 0; }
+.piece__doodle { margin: 0; display: grid; gap: var(--space-xs); }
+.piece__sheet { position: relative; inline-size: 240px; aspect-ratio: 5 / 4; border-radius: var(--radius-field); overflow: clip; background: var(--canvas-paper); box-shadow: 0 0 0 1px var(--color-rule); pointer-events: none; }
+/* Remix across the whole width with its explanation, the others in pairs; who has no partner, or counts seconds, takes a row */
+.piece__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); inline-size: min(100%, 26.5rem); }
+.piece__acts > * { flex: 1 1 calc(50% - var(--space-xs)); }
+.piece__acts > :first-child, .piece__acts > .film:has(.num), .piece__how { flex-basis: 100%; }
+.piece__how { padding-block-end: var(--space-xs); text-align: center; text-wrap: balance; }
+/* What hangs beside it: one row of three, or two rows of two */
+.more { display: grid; gap: var(--space-lg); padding-block-start: var(--space-4xl, 96px); }
+@media (min-width: 56.01rem) { .more .cards > :nth-child(4) { display: none; } }
+.piece__small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-md); min-block-size: 36px; }
+.pop__ask { padding: var(--space-xs) var(--space-sm) var(--space-2xs); }
+.piece__note { color: var(--color-error); }
+.piece__note:empty { display: none; }
+.textual { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; border-radius: var(--radius-row); font: 500 0.875rem/1.25rem var(--font-sans); text-underline-offset: 3px; }
+.textual--quiet { font-weight: 400; color: var(--color-muted); }
+.textual:disabled { color: var(--color-edge); cursor: default; }
+@media (hover: hover) { .textual:hover:enabled { text-decoration: underline 1px; } }
+@media (pointer: coarse) { .tab, .textual, .pick select { block-size: auto; min-block-size: 44px; } }
+
+@media (max-width: 70rem) { .cards { gap: var(--space-xl) var(--space-lg); } }
+@media (max-width: 56rem) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .piece { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .wall { padding-block-start: var(--space-xl); }
+  .cards { gap: var(--space-lg) var(--space-sm); }
+  /* one row above the wall: two menus instead of a row of names and a menu */
+  .tabs { display: none; }
+  .pick--who { display: block; }
+  .picture .picture__paper { inline-size: 34%; }
+  .card__by > span { display: inline-block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+  /* titles are half the fun: they wrap instead of ending in the middle */
+  .card__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .card__by { white-space: normal; }
+  .piece { gap: var(--space-lg); padding-block-start: var(--space-xs); }
+}
+/* A phone on its side: the painting stays whole, its story stands beside it */
+@media (max-width: 56rem) and (min-aspect-ratio: 1/1) and (max-height: 30rem) {
+  .piece { grid-template-columns: minmax(0, min(60%, (100svh - 52px - var(--space-lg)) * 1.25)) minmax(0, 1fr); gap: var(--space-lg); }
+}
+
+/* The row of names fades where there are more of them, as the row on the painting does (studio.css is not loaded here) */
+@property --more-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --more-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes more-tabs { 0% { --more-l: 0px; --more-r: 40px; } 15% { --more-l: 40px; } 85% { --more-r: 40px; } 100% { --more-l: 40px; --more-r: 0px; } }
+.tabs { position: relative; }
+@supports (animation-timeline: scroll()) { .tabs { mask: linear-gradient(to right, transparent, var(--canvas-ink) var(--more-l) calc(100% - var(--more-r)), transparent); animation: more-tabs linear both; animation-timeline: scroll(self inline); } }
+/* Whatever is scrolled into view stops below the header */
+.piece__painting { scroll-margin-block: 60px var(--space-sm); }
+.card { scroll-margin-block: 64px var(--space-md); }
+@media (pointer: coarse) { .piece__facts > p > .under { display: inline-flex; align-items: center; min-block-size: 44px; } }
+/* On phones most names and signatures take two lines: a placeholder has the size of what replaces it */
+@media (max-width: 40rem) { .card[aria-hidden] :is(.card__name, .card__by) { min-block-size: 2lh; } }
+@media (forced-colors: active) {
+  .tab:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .pick select { border: 1px solid ButtonText; }
+}

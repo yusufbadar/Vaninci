@@ -1,0 +1,170 @@
+/* Hallmark · genre: modern-minimal · shape: shared parts · theme: custom · surface: absolute · nav: bar with mark and three places; the studio adds one pill · contrast: pass · v2.0.0 */
+/* Hallmark · waive 1 · system-ui paints heads and text · the brief asked for the Apple system face, so every painting page ships without a font file */
+
+html, body { overflow-x: clip; }
+html { font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+body { background: var(--color-paper); color: var(--color-ink); font: 400 0.875rem/1.25rem var(--font-sans); font-synthesis: none; caret-color: var(--color-ink); }
+::selection { background: var(--color-ink); color: var(--color-on-ink); }
+/* In the library's own reset layer, so that its components keep their look and our classes still win */
+@layer reset {
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+}
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Type. SF brings its own tracking, so these are smaller corrections than Apple's own web font needs. */
+.t-display { font: 600 5rem/5.25rem var(--font-sans); letter-spacing: -0.015em; }
+.t-page { font: 600 3.5rem/3.75rem var(--font-sans); letter-spacing: -0.011em; }
+.t-section { font: 600 3rem/3.25rem var(--font-sans); letter-spacing: -0.011em; }
+.t-title { font: 600 1.75rem/2rem var(--font-sans); letter-spacing: -0.007em; }
+.t-lead { font: 400 1.3125rem/1.75rem var(--font-sans); }
+.t-body { font: 400 1.0625rem/1.5625rem var(--font-sans); max-inline-size: 65ch; }
+.t-head { font: 600 1.0625rem/1.375rem var(--font-sans); }
+.t-label { font: 500 0.875rem/1.25rem var(--font-sans); }
+.t-ui { font: 400 0.875rem/1.25rem var(--font-sans); }
+.t-caption { font: 400 0.75rem/1rem var(--font-sans); }
+.t-display, .t-page, .t-section, .t-title { text-wrap: balance; overflow-wrap: break-word; min-inline-size: 0; }
+.t-lead, .t-body { text-wrap: pretty; }
+.muted { color: var(--color-muted); }
+.num { font-variant-numeric: tabular-nums; }
+@media (max-width: 60rem) {
+  .t-display { font-size: 4rem; line-height: 4.25rem; letter-spacing: -0.013em; }
+  .t-page, .t-section { font-size: min(2.5rem, 13vw); line-height: 1.1; letter-spacing: -0.01em; }
+}
+@media (max-width: 40rem) {
+  .t-display { font-size: 3rem; line-height: 3.25rem; letter-spacing: -0.011em; }
+  .t-section { font-size: 2rem; line-height: 2.25rem; letter-spacing: -0.009em; }
+  .t-lead { font-size: 1.1875rem; line-height: 1.625rem; }
+}
+
+.sr { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon { flex: none; display: block; }
+
+/* The bar on top: Apple's local navigation height */
+.bar { position: sticky; inset-block-start: 0; z-index: var(--z-nav); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-md); block-size: 52px; --edge: var(--space-lg); padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right)); background: inherit; view-transition-name: bar; }
+.bar__home { justify-self: start; display: flex; align-items: center; block-size: 44px; border-radius: var(--radius-row); }
+.bar__home .logo--mark { display: none; }
+.bar nav { display: flex; gap: var(--space-2xs); }
+.bar__link { display: flex; align-items: center; block-size: 36px; padding-inline: var(--space-sm); border-radius: var(--radius-full); color: var(--color-muted); font: 500 0.875rem/1.25rem var(--font-sans); white-space: nowrap; transition: color var(--dur-micro) var(--ease-out); }
+.bar__link[aria-current] { color: var(--color-ink); }
+/* The bar is slim: what is in it stays slim too and only its touch area grows */
+.bar__link, .bar__act > .pill { position: relative; block-size: 36px; }
+.bar__link::after, .bar__act > .pill::after { content: ""; position: absolute; inset: -6px 0; }
+.bar__act { justify-self: end; display: flex; align-items: center; gap: var(--space-xs); }
+.bar__gear { position: relative; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: var(--radius-full); color: var(--color-muted); transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.bar__gear::after { content: ""; position: absolute; inset: -6px -4px; }
+.bar__gear:active { background: var(--color-press); }
+/* alone in its corner the wheel itself, not its round field, ends where the page does */
+.page .bar__gear:last-of-type { margin-inline-end: -8px; }
+@media (hover: hover) { .bar__link:hover { color: var(--color-ink); } .bar__gear:hover { background: var(--color-fill); color: var(--color-ink); } }
+.small__gear { display: none; }
+
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; block-size: 36px; padding-inline: var(--space-md); border-radius: var(--radius-full); background: var(--color-ink); color: var(--color-on-ink); font: 500 0.875rem/1.25rem var(--font-sans); white-space: nowrap; user-select: none; transition: background-color var(--dur-micro) var(--ease-out); }
+.pill--line { background: none; color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-edge); }
+.pill--lg { block-size: 44px; padding-inline: 20px; }
+.pill:disabled { opacity: 0.55; cursor: not-allowed; }
+/* It was heard, and it takes longer than a moment */
+.pill[aria-busy="true"] { opacity: 0.55; cursor: progress; transition: opacity var(--dur-short) 300ms, background-color var(--dur-micro) var(--ease-out); }
+@media (hover: hover) { .pill:hover:enabled, a.pill:hover { background: var(--color-ink-hover); } .pill--line:hover:enabled, a.pill--line:hover { background: var(--color-fill); } }
+.pill:active:enabled, a.pill:active { background: var(--color-ink-press); }
+.pill--line:active:enabled, a.pill--line:active { background: var(--color-press); }
+@media (pointer: coarse) { .pill { block-size: 44px; } }
+
+/* Popovers and menus: the browser's own top layer, closed by Escape or a press anywhere else */
+.pop { max-inline-size: calc(100vw - 16px); position: fixed; inset: auto; inset-inline-start: clamp(8px, calc(var(--x, 50vw) - var(--w) / 2), calc(100vw - var(--w) - var(--end, 8px))); inline-size: var(--w); margin: 0; padding: 6px; border-radius: var(--radius-menu); background: var(--color-raised); color: var(--color-ink); box-shadow: var(--shadow-float); opacity: 0; translate: 0 4px; transition: opacity 80ms var(--ease-exit), translate 80ms var(--ease-exit), display 80ms allow-discrete, overlay 80ms allow-discrete; }
+.pop:popover-open { opacity: 1; translate: 0 0; transition-duration: var(--dur-micro); transition-timing-function: var(--ease-out); }
+.pop:not([style*="--x"]) { visibility: hidden; }
+@starting-style { .pop:popover-open { opacity: 0; translate: 0 4px; } }
+.pop__row { text-wrap: pretty; display: flex; align-items: center; gap: var(--space-sm); inline-size: 100%; min-block-size: 36px; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-row); text-align: start; }
+@media (hover: hover) { .pop__row:hover { background: var(--color-fill); } }
+.pop__row:active { background: var(--color-press); }
+@media (pointer: coarse) { .pop__row { min-block-size: 44px; } }
+
+/* Settings: how the site looks, chosen by its picture. The menu ends where the bar does. */
+#settings { --end: max(var(--edge), env(safe-area-inset-right)); }
+.looks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin: 0; padding: var(--space-xs) var(--space-xs) var(--space-2xs); border: 0; }
+.looks legend { padding: var(--space-xs) 0 var(--space-xs) var(--space-xs); }
+.look { display: grid; justify-items: center; gap: var(--space-xs); color: var(--color-muted); cursor: pointer; }
+.look__studio { display: block; inline-size: 100%; block-size: auto; border-radius: var(--radius-field); outline: 1px solid var(--color-rule); }
+.look:has(:checked) { color: var(--color-ink); }
+.look:has(:checked) .look__studio { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.look:has(:focus-visible) .look__studio { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.tip { position: fixed; inset: auto; margin: 0; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-row); background: var(--color-ink); color: var(--color-on-ink); font: 500 0.75rem/1rem var(--font-sans); white-space: nowrap; pointer-events: none; }
+.tip kbd { margin-inline-start: 6px; font: inherit; opacity: 0.7; }
+
+.page { display: flex; flex-direction: column; min-block-size: 100dvh; background: var(--color-paper); }
+/* The page and the bar above it share one edge, and nothing lies under a phone's camera. The studio's bar uses the whole width. */
+.wrap { --edge: var(--space-2xl); inline-size: 100%; max-inline-size: 1440px; margin-inline: auto; padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right)); }
+.page > .bar { --edge: calc(max(0px, (100% - 1440px) / 2) + var(--space-2xl)); }
+@media (max-width: 70rem) { .wrap, .page > .bar { --edge: var(--space-xl); } }
+@media (max-width: 52rem) { .wrap, .page > .bar { --edge: var(--space-lg); } }
+@media (max-width: 40rem) {
+  .wrap, .bar, .page > .bar { --edge: var(--space-md); }
+  .bar { gap: var(--space-2xs); }
+  .bar__link { padding-inline: var(--space-xs); }
+}
+@media (max-width: 27rem) { .bar__home { min-inline-size: 44px; } .bar__home .logo { display: none; } .bar__home .logo--mark { display: block; } }
+@media (max-width: 27rem) {
+  .bar { gap: 0; }
+  .bar__home { margin-inline-start: -3px; } /* so that the mark itself begins at the edge */
+  .bar nav, .bar__act { gap: 0; }
+  .bar__act > .pill { padding-inline: var(--space-sm); }
+}
+@media (max-width: 23rem) { .bar, .page > .bar { --edge: var(--space-sm); } }
+/* No room for the gear beside the three places and the pill: it goes to the small print */
+@media (max-width: 22.49rem) { .bar__gear { display: none; } .small__gear { display: flex; align-items: center; min-block-size: 44px; } }
+
+/* The end of every page that scrolls: one line, well clear of the last thing on the page */
+.foot { margin-block-start: auto; padding-block-start: 128px; }
+.foot__line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs) var(--space-lg); padding-block: var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom)); border-block-start: 1px solid var(--color-rule); color: var(--color-muted); font: 400 0.75rem/1rem var(--font-sans); }
+.foot__line p { font: inherit; color: inherit; } /* the library that comes with the share dialog has a rule for every p */
+.foot nav { display: flex; gap: var(--space-lg); }
+.foot a { display: flex; align-items: center; min-block-size: 36px; text-underline-offset: 3px; }
+@media (pointer: coarse) { .foot a { min-block-size: 44px; } }
+@media (hover: hover) { .foot a:hover { text-decoration: underline 1px; } }
+
+/* Pages that are only text */
+.under { text-decoration: underline 1px; text-underline-offset: 3px; }
+.prose { display: grid; justify-items: start; gap: var(--space-xl); padding-block-start: var(--space-2xl); }
+.prose > .t-lead { margin-block-start: calc(var(--space-sm) - var(--space-xl)); max-inline-size: 36em; }
+.prose section, .credits > div { display: grid; gap: var(--space-2xs); }
+.prose .t-body { max-inline-size: 34em; }
+.credits { display: grid; gap: var(--space-lg); margin: 0; }
+.credits dd { margin: 0; }
+.quiet-page { display: grid; gap: var(--space-lg); justify-items: start; align-content: start; padding-block: var(--space-3xl); }
+.quiet-page__ways { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+/* An empty sheet where a painting would hang: the way to the studio */
+.quiet-page__sheet { display: grid; place-items: end center; inline-size: 100%; max-inline-size: 30rem; aspect-ratio: 5 / 4; padding: var(--space-lg); border-radius: var(--radius-board); background: var(--canvas-paper); box-shadow: 0 0 0 1px var(--color-rule); color: var(--canvas-muted); }
+@media (hover: hover) { .quiet-page__sheet:hover { color: var(--canvas-ink); } }
+@media (min-width: 62rem) {
+  .prose section, .credits > div { grid-template-columns: 16rem minmax(0, 36rem); column-gap: var(--space-2xl); }
+  .prose section > *, .credits dd { grid-column: 2; }
+  .prose section > h2, .credits dt { grid-column: 1; grid-row: 1 / span 2; }
+  .prose > :is(.t-body, .t-caption) { margin-inline-start: calc(16rem + var(--space-2xl)); }
+  .quiet-page:has(.quiet-page__sheet) { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); column-gap: var(--space-2xl); }
+  .quiet-page:has(.quiet-page__sheet) > * { grid-column: 1; }
+  .quiet-page > .quiet-page__sheet { grid-area: 1 / 2 / span 9; }
+}
+
+/* Without scripts the pages only look ready. The first line is for browsers with scripts switched off; the second comes by itself when ours have not begun after ten seconds. */
+.nojs, .asleep { padding: var(--space-sm) var(--space-md); background: var(--color-ink); color: var(--color-on-ink); text-align: center; }
+.asleep { position: fixed; inset: auto 0 0; z-index: var(--z-toast); visibility: hidden; animation: awake 1ms 10s forwards; }
+@keyframes awake { to { visibility: visible; } }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: var(--ease-move); }
+@media (prefers-reduced-motion: reduce) {
+  :not(.asleep), *::before, *::after { animation: none !important; transition-property: opacity, color, background-color !important; transition-duration: 150ms !important; scroll-behavior: auto !important; }
+}
+
+/* A heading that takes over the focus after a change of page needs no ring: nobody can press it */
+:is(h1, main)[tabindex="-1"]:focus-visible { outline: none; }
+/* Large letters on a small screen: the bar's words grow as far as there is room */
+.bar__link, .bar__act > .pill { font-size: min(0.875rem, 4.2vw); }
+@media (forced-colors: active) {
+  .pill, .pop, .tip, .quiet-page__sheet { border: 1px solid ButtonText; }
+  .bar__link[aria-current] { text-decoration: underline 2px; text-underline-offset: 6px; }
+  .picture { outline: 1px solid CanvasText; }
+  .pill:disabled { border-color: GrayText; }
+}

@@ -1,0 +1,15 @@
+node_modules
+dist
+native/target
+.ssr
+.cloudflare
+.wrangler
+.dev.vars*
+.data
+.git
+docs
+tests
+*.log
+*.local
+.env*
+.DS_Store

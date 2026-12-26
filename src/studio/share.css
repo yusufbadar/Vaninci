@@ -1,0 +1,35 @@
+/* Hallmark · genre: modern-minimal · shape: dialog · theme: custom · surface: raised · contrast: pass · v2.0.0 */
+/* The library insets its dialogs by 16px; with corners this round 24px sits better, for the title and for what is under it */
+.astryx-dialog-header, .share { padding-inline: var(--space-xs); }
+/* The library hands the focus to the title so that it is read out first. Nobody can press it, so it needs no ring. */
+.astryx-dialog-header h2:focus-visible { outline: none; }
+@media (pointer: coarse) { .astryx-dialog-header button { position: relative; } .astryx-dialog-header button::after { content: ""; position: absolute; inset: -4px; } }
+.share { display: grid; gap: var(--space-md); padding-block: var(--space-xs); }
+.share .share { padding: 0; }
+.share__row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.share__row > * { flex: 1 1 160px; }
+.share__way { display: grid; align-content: start; gap: var(--space-md); }
+/* Each way out is one row: what it is good for, and its button. On phones, and with large letters, the button stands above its words. */
+.share__row:has(.share__way) { display: grid; row-gap: var(--space-md); }
+.share { container-type: inline-size; }
+@container (min-width: 24rem) {
+  .share__row:has(.share__way) { row-gap: var(--space-xs); }
+  .share__way { grid-template-columns: minmax(0, 1fr) 11rem; align-items: center; }
+  .share__way:has(.num) { grid-template-columns: minmax(0, 1fr) max-content; }
+  .share__way > :first-child { order: 1; }
+}
+.share hr { inline-size: 100%; block-size: 1px; border: 0; background: var(--color-rule); }
+.share .t-caption { margin-block-start: calc(-1 * var(--space-xs)); }
+@container (min-width: 24rem) { .share .share__way .t-caption { margin: 0; } }
+.share .share__link { display: grid; gap: var(--space-xs); margin: 0; }
+.share__link input { inline-size: 100%; block-size: 44px; padding-inline: var(--space-sm); border: 0; border-radius: var(--radius-row); background: var(--color-fill); color: var(--color-ink); font: 400 1rem/1.5rem var(--font-sans); }
+.share__error { color: var(--color-error); }
+.share__error:empty { display: none; }
+
+/* The library cuts off what is higher than the window; so this part scrolls, and the title stays in place */
+.share { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; grid-template-columns: minmax(0, 1fr); }
+.share .share { min-block-size: auto; overflow: visible; }
+.share :is(.pill, .astryx-button) { block-size: auto; min-block-size: 44px; white-space: normal; }
+/* One ring, around the field and not a second one inside it */
+.astryx-dialog input:focus-visible, dialog input:focus-visible { outline: none; }
+dialog :has(> input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }

@@ -1,0 +1,38 @@
+{
+  // What Cloudflare has to know about Vaninci. docs/CLOUDFLARE.md goes through it step by step.
+  // Comments need a line of their own here, or "npm run build:cloudflare" cannot read this file.
+
+  // The address of the site, in two places. They have to say the same.
+  "routes": [{ "pattern": "vaninci.com", "custom_domain": true }],
+  "vars": {
+    "SITE_URL": "https://vaninci.com",
+    // How large the gallery may get, in megabytes. The free plan holds 1000. With "0" nobody can publish, and everything else goes on.
+    "MAX_MB": "900"
+  },
+
+  "name": "vaninci",
+  "main": ".cloudflare/worker/index.js",
+  // The Worker is one finished file already.
+  "no_bundle": true,
+  "compatibility_date": "2025-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Files go out by themselves, free of charge. Only these addresses ask the Worker first.
+  "assets": {
+    "directory": ".cloudflare/site",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api", "/api/*", "/og", "/og/*", "/a/*", "/gallery", "/gallery/"]
+  },
+
+  // The gallery with its database. Never change these two lines: another name would be another, empty gallery.
+  "durable_objects": { "bindings": [{ "name": "GALLERY", "class_name": "Gallery" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gallery"] }],
+
+  // No second address beside your own, no log of who asked for what, and no word to Cloudflare about how the tool is used.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "send_metrics": false
+}

@@ -1,0 +1,298 @@
+/* Hallmark · genre: modern-minimal · shape: workbench · theme: custom · surface: absolute · two boards, one tray, one strip · contrast: pass · v2.0.0 */
+
+/* Safari on a phone shows the page's own ground below the window, behind its address bar */
+body:has(> #root .studio) { background: var(--color-stage); }
+.studio { min-block-size: 100dvh; display: grid; grid-template-rows: 52px minmax(0, 1fr); background: var(--color-stage); }
+
+/* In the bottom margin, where there is one; on phones after the last control */
+.studio { position: relative; }
+.studio__small { position: absolute; inset: auto max(var(--space-lg), env(safe-area-inset-right)) 0 auto; display: flex; gap: var(--space-md); color: var(--color-muted); font: 400 0.75rem/1rem var(--font-sans); }
+.studio__small a { display: flex; align-items: center; min-block-size: 24px; text-underline-offset: 3px; }
+@media (hover: hover) { .studio__small a:hover { text-decoration: underline 1px; } }
+
+/* --w is how wide a board may be without ever pushing the tray off the screen. In a very low window, or a browser zoomed to
+   300 percent, a board keeps a size that can be drawn on (240px) and the page scrolls instead. */
+.easel {
+  --under: 116px;
+  display: grid; align-content: center; justify-content: center; gap: var(--space-sm) var(--space-md);
+  --w: min((100% - var(--space-md)) / 2, max(240px, (100dvh - 52px - var(--under) - 44px) * 1.25));
+  grid-template: "paper painting" auto "tray strip" var(--under) / minmax(0, var(--w)) minmax(0, var(--w));
+  padding: var(--space-xs) var(--space-lg) var(--space-lg); min-inline-size: 0;
+}
+.board { position: relative; aspect-ratio: 5 / 4; min-inline-size: 0; border-radius: var(--radius-board); overflow: clip; container-type: inline-size; }
+
+/* ---------------------------------------------------------------- the paper */
+.paper { grid-area: paper; background: var(--canvas-paper); color: var(--canvas-ink); box-shadow: 0 0 0 1px var(--color-rule); }
+.paper__sheet, .paper__own { position: absolute; inset: 0; }
+/* On a blank sheet: an invitation, and the way back to the drawing from before */
+.paper__hint { position: absolute; inset: auto 0 var(--space-lg); display: grid; justify-items: center; text-align: center; font: 400 1.0625rem/1.5rem var(--font-sans); color: var(--canvas-muted); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--dur-short) var(--ease-out), visibility var(--dur-short); }
+.paper__hint[data-on] { opacity: 1; visibility: visible; }
+.paper__hint:has(.paper__back) { inset-block-end: var(--space-2xs); }
+.paper__back { min-block-size: 44px; white-space: nowrap; padding-inline: var(--space-sm); color: var(--canvas-ink); font: 500 0.875rem/1.25rem var(--font-sans); text-decoration: underline 1px; text-underline-offset: 3px; touch-action: none; pointer-events: auto; }
+@media (hover: hover) { .paper__back:hover { text-decoration-thickness: 2px; } }
+/* below the two pairs of buttons, or between them where there is room */
+.paper__notice { position: absolute; inset: 56px var(--space-md) auto; inline-size: fit-content; margin-inline: auto; text-align: center; text-wrap: balance; font: 400 1.0625rem/1.5rem var(--font-sans); color: var(--canvas-ink); pointer-events: none; }
+/* words may lie across a drawing: its lines fade out behind them */
+.paper__notice:not(:empty) { background: var(--canvas-paper); box-shadow: 0 0 10px 8px var(--canvas-paper); }
+@container (min-width: 36rem) { .paper__notice { inset: 14px 100px auto; } }
+.paper__notice[data-busy] { color: var(--canvas-muted); }
+.paper__notice a { color: inherit; pointer-events: auto; white-space: nowrap; }
+.paper__size { position: absolute; inset: 0; margin: auto; aspect-ratio: 1; border-radius: var(--radius-full); pointer-events: none; opacity: 0; box-shadow: 0 0 0 1px var(--canvas-paper), 0 0 0 2px var(--canvas-press); transition: opacity var(--dur-short) var(--ease-out); }
+.paper__size[data-on] { opacity: 1; transition-duration: 0s; }
+.paper__size[data-hollow] { box-shadow: inset 0 0 0 1.5px var(--canvas-ink); }
+
+/* What cannot be used right now lets the pen through to the paper */
+.corner { position: absolute; inset-block-start: 6px; display: flex; touch-action: none; pointer-events: none; }
+.quiet:enabled { pointer-events: auto; }
+.corner--start { inset-inline-start: 6px; }
+.corner--end { inset-inline-end: 6px; }
+.quiet { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: var(--radius-full); color: var(--canvas-ink); transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.quiet:disabled { color: var(--canvas-faint); cursor: default; }
+.quiet[aria-pressed="true"] { background: var(--canvas-ink); color: var(--canvas-paper); }
+@media (hover: hover) { .quiet:hover:enabled:not([aria-pressed="true"]) { background: var(--canvas-hover); } }
+.quiet:active:enabled:not([aria-pressed="true"]) { background: var(--canvas-press); }
+@media (pointer: coarse) { .quiet { inline-size: 44px; block-size: 44px; } }
+/* A small paper has no room to spare: only what can be used now, and the ink stays visible round it */
+@container (max-width: 457px) {
+  .quiet .icon { filter: drop-shadow(0 0 1px var(--canvas-paper)) drop-shadow(0 0 2px var(--canvas-paper)) drop-shadow(0 0 2px var(--canvas-paper)); }
+  .quiet[aria-pressed="true"] .icon { filter: none; }
+  .quiet:disabled { visibility: hidden; }
+  .paper__hint { inset-block-end: var(--space-xs); }
+  .paper__hint:has(.paper__back) { inset-block-end: 0; }
+}
+
+/* ---------------------------------------------------------------- the painting */
+/* The board and the five names: on it, or under it where the screen stands upright */
+.painting { grid-area: painting; position: relative; min-inline-size: 0; container-type: inline-size; view-transition-name: painting; }
+/* As white as the paper until something is drawn */
+.painting__board { background: var(--canvas-paper); }
+.painting__board::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-hairline); pointer-events: none; }
+.painting__place { position: absolute; inset: 0; visibility: hidden; }
+.painting__place[data-ready] { visibility: visible; }
+.painting__canvas { display: block; inline-size: 100%; block-size: 100%; }
+.painting__sorry { position: absolute; inset: var(--space-sm) var(--space-sm) 68px; margin: auto; inline-size: fit-content; block-size: fit-content; max-inline-size: calc(100% - 2 * var(--space-sm)); display: grid; gap: var(--space-sm); justify-items: center; padding: var(--space-md) var(--space-lg); border-radius: var(--radius-menu); background: var(--canvas-paper); color: var(--canvas-ink); text-align: center; text-wrap: balance; font: 400 1.0625rem/1.5rem var(--font-sans); }
+.painting__sorry:last-child { inset-block-end: var(--space-sm); }
+/* Paper is white by night too; and the library that comes with the share dialog has a rule for every p */
+.painting__sorry p { font: inherit; color: inherit; }
+.painting__sorry .pill { color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+@media (hover: hover) { .painting__sorry .pill:hover { background: color-mix(in oklab, currentColor 8%, transparent); } }
+.painting__sorry .pill:active { background: color-mix(in oklab, currentColor 16%, transparent); }
+
+.painting__late { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--space-lg); text-align: center; color: var(--canvas-ink); font: 400 1.0625rem/1.5rem var(--font-sans); pointer-events: none; }
+.painting__late--over { inset: 50% auto auto 50%; translate: -50% -50%; inline-size: max-content; padding: var(--space-xs) var(--space-md); border-radius: var(--radius-full); background: var(--color-raised); color: var(--color-ink); box-shadow: var(--shadow-float); font: 500 0.875rem/1.25rem var(--font-sans); }
+/* on a low phone the painting is 200 by 160: the message is all of it, and the painters stay on it, because another one may help */
+@media (max-width: 40rem) and (max-height: 47rem) and (max-aspect-ratio: 1/1), (max-width: 34.99rem) and (max-height: 47rem) {
+  .painting__sorry, .painting__sorry:last-child { inset: 0; margin: 0; inline-size: auto; block-size: auto; max-inline-size: none; align-content: safe center; overflow-y: auto; gap: var(--space-2xs); padding: var(--space-2xs); border-radius: 0; font: 400 0.875rem/1.25rem var(--font-sans); }
+  .painting__late--over { padding-inline: var(--space-xs); }
+}
+
+.painting__mode, .painting__view, .painting__artists { position: absolute; }
+/* On the narrowest phones the name gives way, not the buttons beside it */
+.painting__mode { inset: var(--space-sm) auto auto var(--space-sm); max-inline-size: calc(100% - 2 * var(--space-sm) - 88px); }
+.painting__mode .onglass { max-inline-size: 100%; grid-template-columns: minmax(0, 1fr); }
+.painting__mode .onglass > span { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 14rem) { .painting__mode .onglass { padding-inline: var(--space-xs); } .painting__mode .icon { display: none; } }
+.painting__view { inset: var(--space-sm) var(--space-sm) auto auto; }
+.painting__artists { inset: auto 0 var(--space-sm); margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 24px); }
+.painting__artists .frost__body { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.painting__artists .frost__body::-webkit-scrollbar { display: none; }
+
+.seg { position: relative; display: flex; inline-size: max-content; }
+.seg label, .seg__lens span { flex: none; display: block; block-size: 2.25rem; padding-inline: var(--space-sm); border-radius: var(--radius-full); font: 500 0.875rem/2.25rem var(--font-sans); white-space: nowrap; cursor: pointer; }
+.seg label { position: relative; }
+.seg label:has(:focus-visible) { outline: 2px solid var(--glass-ink); outline-offset: 2px; }
+.seg__lens { position: absolute; inset: 0; display: flex; pointer-events: none; background: var(--glass-ink); color: var(--glass-on-ink); clip-path: inset(0 var(--r, 100%) 0 var(--l, 0px) round 1.125rem); }
+.seg[data-set] .seg__lens { transition: clip-path 500ms var(--spring-select); }
+@container (max-width: 457px) {
+  /* as large as the row allows without hiding the fifth */
+  .seg label, .seg__lens span { padding-inline: 5px; font-size: clamp(0.6875rem, 3.4cqi, 0.875rem); }
+  /* Names fade out on the side where there are more of them. Where the browser cannot follow the scrolling they are simply cut. */
+  @supports (animation-timeline: scroll()) { .painting__artists .frost__body { mask: linear-gradient(to right, transparent, var(--canvas-ink) var(--more-l) calc(100% - var(--more-r)), transparent); animation: more-names linear both; animation-timeline: scroll(self inline); } }
+}
+/* a phone held sideways: the last few pixels for the fifth name */
+@container (max-width: 340px) { .painting__artists { max-inline-size: calc(100% - 12px); } .seg label, .seg__lens span { padding-inline: 4px; } }
+@media (prefers-reduced-motion: reduce) { .seg[data-set] .seg__lens { transition: none; } .painting__artists .frost__body { animation: none; } }
+@property --more-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --more-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes more-names { 0% { --more-l: 0px; --more-r: 40px; } 15% { --more-l: 40px; } 85% { --more-r: 40px; } 100% { --more-l: 40px; --more-r: 0px; } }
+
+/* Four corners round what a chip stands for */
+.spot { --arm: 18px; position: absolute; inset: calc(var(--y) - 6px) auto auto calc(var(--x) - 6px); inline-size: calc(var(--w) + 12px); block-size: calc(var(--h) + 12px); border: 3px solid var(--canvas-paper); border-radius: var(--radius-row); box-shadow: 0 0 0 2px var(--canvas-ring), inset 0 0 0 2px var(--canvas-ring); pointer-events: none;
+  --m: linear-gradient(var(--canvas-ink) 0 0); mask: var(--m) 0 0, var(--m) 100% 0, var(--m) 0 100%, var(--m) 100% 100%; mask-size: var(--arm) var(--arm); mask-repeat: no-repeat; }
+
+.pop__check { flex: none; inline-size: 20px; block-size: 20px; }
+.pop .pop__row { align-items: flex-start; }
+
+/* ---------------------------------------------------------------- the tray */
+.tray { grid-area: tray; display: grid; grid-template: "tools width" 68px "paints paints" 48px / minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-sm); padding-inline: var(--space-xs) var(--space-md); border-radius: var(--radius-tray); background: var(--color-fill); overflow: clip; user-select: none; }
+.tools { grid-area: tools; align-self: stretch; display: flex; justify-content: space-between; max-inline-size: 380px; }
+/* In two rows the tools stand in a pocket and the paints lie on the front of it */
+.paints, .width { position: relative; z-index: 1; }
+/* Only the tool in the hand is loaded with paint */
+.tool { --tip: var(--tool-shade); position: relative; flex: 0 1 40px; min-inline-size: 0; block-size: 72px; border-radius: var(--radius-field); }
+.tool[aria-checked="true"] { --tip: var(--paint); }
+.tool__art { position: absolute; inset-block-start: 0; inset-inline-start: calc(50% - 18px); overflow: visible; translate: 0 20px; transition: translate 500ms var(--spring-select); pointer-events: none; }
+.tool[aria-checked="true"] .tool__art { translate: 0 5px; }
+@media (hover: hover) { .tool:hover:not([aria-checked="true"]) .tool__art { translate: 0 15px; } }
+.tool:focus-visible { outline-offset: -4px; }
+
+.paints { grid-area: paints; align-self: stretch; display: flex; align-items: center; gap: var(--space-xs); min-inline-size: 0; margin-inline: calc(-1 * var(--space-xs)) calc(-1 * var(--space-md)); padding-inline: var(--space-md); background: var(--color-pocket); box-shadow: 0 -1px 0 var(--color-hairline); }
+.paints__box { display: flex; justify-content: space-between; flex: 1; max-inline-size: 380px; }
+.paint { position: relative; flex: none; inline-size: 24px; block-size: 24px; border-radius: var(--radius-full); background: var(--c); box-shadow: inset 0 0 0 1px var(--tool-rim); }
+.paint::before { content: ""; position: absolute; inset: -3px; }
+.paint[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--tool-rim), 0 0 0 2px var(--color-fill), 0 0 0 4px var(--color-ink); }
+@media (hover: hover) { .paint:hover:not([aria-checked="true"]) { box-shadow: inset 0 0 0 1px var(--tool-rim), 0 0 0 2px var(--color-fill), 0 0 0 3px var(--color-edge); } }
+.paint:focus-visible { outline-offset: 5px; }
+
+.well { position: relative; flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--radius-full); background: conic-gradient(in oklch longer hue, var(--hue-wheel), var(--hue-wheel)); cursor: pointer; }
+.well::before { content: ""; inline-size: 20px; block-size: 20px; border-radius: var(--radius-full); background: var(--c); box-shadow: 0 0 0 2px var(--color-fill), inset 0 0 0 1px var(--tool-rim); }
+.well[data-on] { box-shadow: 0 0 0 2px var(--color-fill), 0 0 0 4px var(--color-ink); }
+.well:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.well input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; }
+
+/* A wedge from thin to thick; the thumb is a dab that grows along it */
+.width { grid-area: width; position: relative; inline-size: 84px; block-size: 44px; }
+.width::before { content: ""; position: absolute; inset: 13px 4px; background: var(--color-edge); opacity: 0.55; clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); border-radius: 2px; }
+.width input { --d: calc(12px + var(--k) * 14px); appearance: none; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; background: none; cursor: pointer; }
+.width input::-webkit-slider-runnable-track { block-size: 44px; background: none; }
+.width input::-webkit-slider-thumb { appearance: none; inline-size: var(--d); block-size: var(--d); margin-block-start: calc(22px - var(--d) / 2); border: 0; border-radius: var(--radius-full); background: var(--color-ink); box-shadow: 0 0 0 2px var(--color-fill); }
+.width input::-moz-range-track { block-size: 44px; background: none; }
+.width input::-moz-range-thumb { inline-size: var(--d); block-size: var(--d); border: 0; border-radius: var(--radius-full); background: var(--color-ink); box-shadow: 0 0 0 2px var(--color-fill); }
+.width:has(:disabled)::before { background: var(--color-rule); }
+.width input:disabled { cursor: not-allowed; }
+.width input:disabled::-webkit-slider-thumb { background: var(--color-edge); }
+.width input:disabled::-moz-range-thumb { background: var(--color-edge); }
+
+.pop--row:popover-open { display: flex; justify-content: space-between; }
+.shape { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: var(--radius-row); }
+.shape[aria-checked="true"] { background: var(--color-ink); color: var(--color-on-ink); }
+@media (hover: hover) { .shape:hover:not([aria-checked="true"]) { background: var(--color-fill); } }
+
+/* ---------------------------------------------------------------- under the painting */
+.strip { grid-area: strip; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between; gap: 0 var(--space-lg); min-inline-size: 0; }
+.sees { flex: 1 1 260px; display: flex; align-items: center; gap: var(--space-xs); min-inline-size: 0; block-size: 44px; }
+.sees__name { flex: none; color: var(--color-muted); }
+.chips { flex: 1; min-inline-size: 0; display: flex; gap: 6px; padding: 4px; margin: -4px; overflow-x: auto; scrollbar-width: none; mask: linear-gradient(to right, transparent 0, var(--canvas-ink) 4px calc(100% - 20px), transparent); }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: flex; align-items: center; gap: 2px; block-size: 32px; padding-inline: var(--space-sm) 6px; border-radius: var(--radius-full); background: var(--color-fill); font: 500 0.875rem/1.25rem var(--font-sans); white-space: nowrap; transition: background-color var(--dur-micro) var(--ease-out); }
+.chip .icon { inline-size: 16px; block-size: 16px; color: var(--color-muted); }
+.chip--back { padding-inline: var(--space-sm); background: none; box-shadow: inset 0 0 0 1px var(--color-edge); }
+@media (hover: hover) { .chip:hover { background: var(--color-press); } }
+.chip:active { background: var(--color-rule); }
+
+.freedom { flex: none; display: flex; align-items: center; gap: var(--space-sm); color: var(--color-muted); }
+.slider { appearance: none; inline-size: 160px; block-size: 44px; margin: 0; background: none; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { block-size: 4px; border-radius: var(--radius-full); background: linear-gradient(to right, var(--color-ink) var(--v), var(--color-press) var(--v)); }
+.slider::-webkit-slider-thumb { appearance: none; inline-size: 20px; block-size: 20px; margin-block-start: -8px; border-radius: var(--radius-full); background: var(--color-ink); box-shadow: 0 0 0 3px var(--color-stage); transition: scale 300ms var(--spring-press); }
+.slider:active::-webkit-slider-thumb { scale: 1.15; }
+.slider::-moz-range-track { block-size: 4px; border-radius: var(--radius-full); background: var(--color-press); }
+.slider::-moz-range-progress { block-size: 4px; border-radius: var(--radius-full); background: var(--color-ink); }
+.slider::-moz-range-thumb { inline-size: 20px; block-size: 20px; border: 0; background: var(--color-ink); box-shadow: 0 0 0 3px var(--color-stage); }
+
+/* Room for everything in one row */
+@media (min-width: 87.5rem) and (min-height: 45rem) and (min-aspect-ratio: 1/1) {
+  .easel { --under: 72px; }
+  .tray { grid-template: ". tools . paints . width ." 72px / minmax(var(--space-xs), 1fr) minmax(300px, 352px) minmax(var(--space-xs), 48px) max-content minmax(var(--space-xs), 48px) max-content minmax(var(--space-sm), 1fr); column-gap: 0; padding-inline: 0; }
+  .paints { align-self: center; margin: 0; padding: 0; gap: var(--space-sm); background: none; box-shadow: none; }
+  .paints__box { display: grid; grid-template-columns: repeat(6, 22px); gap: 7px; }
+  .paint { inline-size: 22px; block-size: 22px; }
+  .well { inline-size: 36px; block-size: 36px; }
+  .well::before { inline-size: 24px; block-size: 24px; }
+  .width { inline-size: 76px; }
+}
+
+/* Upright screens: the painting above, so that the drawing hand never covers it */
+@media (max-aspect-ratio: 1/1), (max-width: 34.99rem) {
+  .easel { --w: min(100%, max(240px, (100svh - 52px - var(--under) - 204px) / 2 * 1.25)); grid-template: "painting" auto "paper" auto "tray" auto "strip" auto / minmax(0, 1fr); }
+  .board, .tray, .strip { inline-size: var(--w); justify-self: center; }
+  /* A small painting is for looking at: the five names stand under it, all of them in sight and near the thumb */
+  .painting { display: grid; justify-items: center; gap: 6px; }
+  .painting__artists { position: relative; inset: auto; max-inline-size: 100%; margin: 0; }
+  .painting__artists.frost { --glass-fill: var(--color-fill); --glass-line: transparent; --glass-shine: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 40rem) {
+  .easel { --w: min(100%, max(240px, (100svh - 52px - var(--under) - 40px) / 2 * 1.25)); padding: 0 var(--space-md) var(--space-md); gap: var(--space-xs); }
+  .tray { inline-size: 100%; grid-template: "tools tools" 64px "paints width" 52px / minmax(0, 1fr) auto; column-gap: 0; padding-inline: 0; }
+  .paints { margin: 0; padding-inline: var(--space-sm) var(--space-xs); }
+  .width { align-self: stretch; block-size: auto; inline-size: 92px; background: var(--color-pocket); box-shadow: 0 -1px 0 var(--color-hairline); }
+  .width::before { inset: 17px 12px 17px 4px; }
+  .width input { inset-inline-end: 8px; inline-size: calc(100% - 8px); }
+  .tools { max-inline-size: none; justify-content: space-around; }
+  .paints__box { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; gap: var(--space-xs); padding: 5px; margin: -5px 0; }
+  .paint { inline-size: 28px; block-size: 28px; }
+  .strip { inline-size: 100%; }
+  .freedom { flex: 1; } .slider { flex: 1; inline-size: 0; }
+  .studio__small { position: static; justify-content: center; padding-block-end: max(var(--space-xs), env(safe-area-inset-bottom)); }
+  .studio__small a { min-block-size: 44px; }
+}
+/* A phone on its side: one tray in one row under both boards, the rest one short scroll away */
+@media (min-aspect-ratio: 1/1) and (max-height: 30rem) and (min-width: 35rem) {
+  .studio { grid-template-rows: 44px minmax(0, 1fr); }
+  .studio > .bar { block-size: 44px; }
+  .easel { --under: 60px; --w: min((100% - var(--space-md)) / 2, max(240px, (100dvh - 44px - var(--under) - max(20px, env(safe-area-inset-bottom) + 12px)) * 1.25)); align-content: start; grid-template: "paper painting" auto "tray tray" var(--under) "strip strip" auto / minmax(0, var(--w)) minmax(0, var(--w)); gap: var(--space-xs) var(--space-md); padding: 0 max(var(--space-md), env(safe-area-inset-right)) var(--space-md) max(var(--space-md), env(safe-area-inset-left)); }
+  .tray { display: flex; justify-content: space-between; justify-self: center; inline-size: min(680px, 100vw - 32px); padding-inline: var(--space-sm); }
+  .tools { flex: 0 1 352px; min-inline-size: 0; }
+  .paints { flex: none; align-self: center; margin: 0; padding: 0; gap: var(--space-sm); background: none; box-shadow: none; }
+  .paints__box { display: grid; grid-template-columns: repeat(6, 22px); gap: 6px; margin: 0; padding: 0; overflow: visible; }
+  .freedom, .slider { flex: none; } .slider { inline-size: 160px; }
+  .paint { inline-size: 22px; block-size: 22px; }
+  .width { flex: none; align-self: center; inline-size: 76px; block-size: 44px; background: none; box-shadow: none; }
+  .studio__small { position: static; justify-content: center; }
+  .studio__small a { min-block-size: 44px; }
+}
+
+/* Only the painting */
+.studio[data-large] { grid-template-rows: minmax(0, 1fr); }
+.studio[data-large] :is(.bar, .paper, .tray, .strip, .studio__small) { display: none; }
+.studio[data-large] .easel { grid-template: "painting" auto / minmax(0, min(100%, (100dvh - 32px) * 1.25)); padding: var(--space-md); }
+.studio[data-large] .painting { justify-self: stretch; }
+.studio[data-large] .painting__board { inline-size: 100%; }
+
+/* With a mouse nobody can push a row sideways: where there is room, the things that are seen stand in two rows */
+@media (min-width: 40.01rem) and (min-height: 30.01rem) { .sees { block-size: auto; min-block-size: 44px; } .chips { flex-wrap: wrap; overflow: visible; mask: none; } }
+/* The way back is the first thing in the row, never behind its edge */
+.chip--back { order: -1; }
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 40rem) and (max-aspect-ratio: 1/1), (max-width: 34.99rem) { .paints__box { mask: linear-gradient(to right, transparent, var(--canvas-ink) var(--more-l) calc(100% - var(--more-r)), transparent); animation: more-names linear both; animation-timeline: scroll(self inline); } }
+}
+/* A finger hits 44px, even where the eye sees less */
+@media (pointer: coarse) {
+  .paints__box { padding-block: 8px; margin-block: -8px; }
+  .paint::before { inset: -8px -4px; }
+  .well input { inset: -6px; inline-size: calc(100% + 12px); block-size: calc(100% + 12px); }
+  .chips { padding-block: 6px; margin-block: -6px; }
+  .chip { position: relative; }
+  .chip::before { content: ""; position: absolute; inset: -6px -3px; }
+  .onglass { position: relative; }
+  .onglass::before, .seg label::before { content: ""; position: absolute; inset: -4px 0; }
+}
+/* Upright phones: painting, paper, tray and one row stand in the window that the browser leaves */
+.strip__free { display: none; }
+.free { padding: var(--space-xs) var(--space-md) var(--space-sm); }
+.free .slider::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-raised); }
+@media (max-width: 40rem) and (max-aspect-ratio: 1/1), (max-width: 34.99rem) {
+  .easel { --under: 108px; --w: min(100%, max(200px, (100svh - 52px - var(--under) - 122px) / 2 * 1.25)); padding-block-end: max(var(--space-xs), env(safe-area-inset-bottom)); }
+  .tray { grid-template-rows: 60px 48px; }
+  .painting__artists { inline-size: 100%; }
+  .seg { min-inline-size: 100%; }
+  .seg label, .seg__lens span { flex: 1 0 auto; text-align: center; }
+  .strip { flex-wrap: nowrap; gap: var(--space-xs); }
+  .sees { flex: 1 1 0; }
+  .strip > .freedom { display: none; }
+  .strip__free { display: grid; flex: none; color: var(--color-ink); }
+}
+/* A page enlarged to 300 or 400 percent: as on an upright phone, but the boards keep a size one can draw on, and the page scrolls */
+@media (max-width: 34.99rem) and (max-height: 30rem) { .easel { --w: min(100%, 17.5rem); } }
+/* Where the visitor's system chooses the colours, paint stays paint, and what is chosen gets a frame */
+@media (forced-colors: active) {
+  .board { outline: 1px solid CanvasText; }
+  .paper, .paint, .well, .slider, .width, .seg__lens, .tool__art { forced-color-adjust: none; }
+  .paint { outline: 1px solid CanvasText; }
+  .paint[aria-checked="true"] { outline: 3px solid Highlight; outline-offset: 2px; }
+  .tool[aria-checked="true"], .shape[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .seg__lens { background: Highlight; color: HighlightText; }
+  .chip { border: 1px solid ButtonText; }
+  .width::before { background: CanvasText; opacity: 1; }
+  .slider::-webkit-slider-runnable-track { background: linear-gradient(to right, Highlight var(--v), GrayText var(--v)); }
+  .slider::-webkit-slider-thumb, .width input::-webkit-slider-thumb { background: Highlight; box-shadow: 0 0 0 2px Canvas; }
+}

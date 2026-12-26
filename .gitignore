@@ -1,0 +1,13 @@
+node_modules
+dist
+native/target
+.ssr
+.cloudflare
+.wrangler
+.dev.vars*
+.data
+*.local
+*.log
+.DS_Store
+# How the older version could be attacked. All of it is repaired, but it is nobody else's business.
+docs/audit/security.md

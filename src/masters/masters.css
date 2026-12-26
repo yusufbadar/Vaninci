@@ -1,0 +1,184 @@
+/* Hallmark · genre: modern-minimal · shape: essay page · hero: Specimen · job: explain · theme: custom · surface: absolute · nav: bar with mark, three links and one pill · footer: one line of links · contrast: pass · v2.0.0 */
+
+.plates { position: absolute; }
+/* a link reached with the keyboard stops clear of the bar above and of the window's lower edge */
+.masters a { scroll-margin-block: calc(52px + var(--space-lg)) var(--space-lg); }
+.sketch { display: block; inline-size: 100%; block-size: 100%; }
+
+/* A picture. The drawing lies on the artist's ground colour until the painting covers it */
+.painted { display: block; aspect-ratio: 5 / 4; }
+.canvas { position: relative; display: block; inline-size: 100%; block-size: 100%; border-radius: var(--radius-board); overflow: clip; color: var(--canvas-ink); }
+.canvas > .sketch { position: absolute; inset: 0; opacity: 0.45; }
+.canvas > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.canvas::after, .five__wall::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-hairline); pointer-events: none; }
+.canvas--paper { background: var(--canvas-paper); }
+.canvas--paper > .sketch { opacity: 1; }
+
+/* The one moment. In the plain layout every artist shows their own picture under or beside their words. */
+.five { padding-block-start: var(--space-xl); }
+.five__grid { display: grid; gap: var(--space-xl); }
+.five__head { display: grid; }
+.five__panel { display: grid; justify-items: start; align-content: center; gap: var(--space-md); }
+.five__panel > .pill { margin-block-start: var(--space-xs); }
+.five__wall { position: relative; aspect-ratio: 5 / 4; border-radius: var(--radius-board); }
+.five__sheet { display: none; }
+.five__notes { display: grid; gap: var(--space-2xl); margin: 0; padding: 0; list-style: none; }
+.five__note { display: grid; gap: var(--space-lg); }
+@media (min-width: 60rem) {
+  .five { padding-block-start: var(--space-2xl); }
+  .five__grid, .five__note { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--space-3xl) var(--space-2xl); }
+  .five__notes { grid-column: 1 / -1; gap: var(--space-3xl); }
+  .five__panel > .t-lead { max-inline-size: 26rem; }
+}
+/* beside the picture the head takes the next smaller step of the type scale until its two lines fit */
+@media (min-width: 60rem) and (max-width: 88rem) { .five .t-display { font-size: 4rem; line-height: 4.25rem; letter-spacing: -0.013em; text-wrap: balance; } }
+@media (min-width: 60rem) and (max-width: 75rem) { .five .t-display { font-size: 3.5rem; line-height: 3.75rem; letter-spacing: -0.011em; } }
+
+/* Pinned: words and paintings move as one, but what is painted stays exactly where the sketch was. */
+@supports (animation-timeline: view()) and (timeline-scope: --n1) {
+  @media screen and (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+    .five { container-type: inline-size; padding-block-start: 0; }
+    .five__grid {
+      --w: min((100cqi - var(--space-2xl)) * 7 / 11, (100svh - 52px - 2 * var(--space-lg)) * 1.25);
+      --h: calc(var(--w) * 0.8);
+      --top: calc(52px + min((100svh - 52px - var(--h)) / 2, var(--space-4xl)));
+      --hold: 40svh;
+      grid-template-columns: minmax(0, 1fr) var(--w); row-gap: 0; padding-block-start: calc(var(--top) - 52px);
+      timeline-scope: --n1, --n2, --n3, --n4, --n5;
+    }
+    .five__head { display: block; block-size: calc(var(--h) + 8svh); }
+    .five__notes { grid-column: 1; display: block; }
+    .five__note { position: relative; display: block; block-size: calc(var(--h) + var(--hold)); }
+    .five__panel { position: sticky; inset-block-start: var(--top); block-size: var(--h); }
+    .five__own { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .five__wall { grid-area: 1 / 2 / span 2; position: sticky; inset-block-start: var(--top); align-self: start; block-size: var(--h); overflow: clip; }
+    .five__wall > .canvas { position: absolute; inset: 0; border-radius: 0; }
+    .five__wall > .canvas::after { content: none; }
+    .five__sheet { display: block; }
+    .five__sheet, .five__sheet > * { animation: rise linear both; animation-range: cover calc(100svh - var(--top) - var(--h)) cover calc(100svh - var(--top)); }
+    .five__sheet > * { animation-name: stay; }
+    .five__note:nth-child(1) { view-timeline: --n1 block; } .five__sheet:nth-child(2), .five__sheet:nth-child(2) > * { animation-timeline: --n1; }
+    .five__note:nth-child(2) { view-timeline: --n2 block; } .five__sheet:nth-child(3), .five__sheet:nth-child(3) > * { animation-timeline: --n2; }
+    .five__note:nth-child(3) { view-timeline: --n3 block; } .five__sheet:nth-child(4), .five__sheet:nth-child(4) > * { animation-timeline: --n3; }
+    .five__note:nth-child(4) { view-timeline: --n4 block; } .five__sheet:nth-child(5), .five__sheet:nth-child(5) > * { animation-timeline: --n4; }
+    .five__note:nth-child(5) { view-timeline: --n5 block; } .five__sheet:nth-child(6), .five__sheet:nth-child(6) > * { animation-timeline: --n5; }
+  }
+}
+/* two pixels more than the height, so that no rounding lets the next painting peep out early */
+@keyframes rise { from { transform: translateY(calc(100% + 2px)); } }
+@keyframes stay { from { transform: translateY(calc(-100% - 2px)); } }
+
+/* A room for each artist */
+.rooms { display: grid; gap: var(--space-3xl); margin-block-start: var(--space-3xl); }
+.room { display: grid; gap: var(--space-xl); }
+.room__text { display: grid; gap: var(--space-md); align-content: start; }
+.room__text > p { max-inline-size: 34em; }
+.detail { margin: 0; }
+.detail__label { display: flex; align-items: center; gap: var(--space-sm); margin-block-start: var(--space-sm); }
+.sketch--tiny { flex: none; inline-size: 60px; block-size: 48px; border-radius: var(--space-2xs); background: var(--canvas-paper); color: var(--canvas-ink); box-shadow: 0 0 0 1px var(--color-rule); --pen: 16; }
+.sketch__mark { fill: var(--canvas-press); stroke: var(--canvas-ink); stroke-width: 14; }
+/* the marble, and under it the same figure in fresco and in chalk */
+.room--michelangelo { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); }
+.room--michelangelo .room__text, .room--michelangelo .detail:nth-of-type(1) { grid-column: 1 / -1; }
+.room--michelangelo .detail:nth-of-type(n + 2) .painted { aspect-ratio: 4 / 5; }
+@media (min-width: 40rem) and (max-width: 59.99rem) {
+  .room--leonardo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room--leonardo .room__text { grid-column: 1 / -1; }
+  .room--many { column-gap: var(--space-lg); }
+}
+@media (min-width: 60rem) {
+  .rooms { gap: 176px; margin-block-start: 176px; }
+  .room { grid-template-columns: repeat(11, minmax(0, 1fr)); gap: var(--space-xl) var(--space-lg); }
+  .room__text { grid-column: 1 / span 4; }
+  .detail { grid-column: 5 / -1; }
+  /* two wide walls: the words above, one long picture below */
+  .room--vangogh .room__text, .room--monet .room__text { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: var(--space-lg); }
+  .room--vangogh h2, .room--monet h2 { grid-column: 1 / span 6; }
+  .room--vangogh .room__text > p, .room--monet .room__text > p { grid-column: 7 / -1; }
+  .room--vangogh .detail, .room--monet .detail { grid-column: 1 / -1; }
+  .room--vangogh .painted, .room--monet .painted { aspect-ratio: 21 / 9; }
+  /* a large one, and smaller ones under the words, with all their lower edges in line */
+  .room--many { grid-template-rows: auto 1fr; }
+  .room--many .detail { align-self: end; }
+  .room--many .detail:nth-of-type(1) { grid-area: 1 / 5 / span 2 / -1; align-self: stretch; display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
+  .room--many .detail:nth-of-type(1) .painted { inline-size: 100%; min-block-size: 100%; }
+  .room--many .detail__label { min-block-size: 48px; }
+  .room--leonardo .detail:nth-of-type(2) { grid-column: 1 / span 3; }
+  .room--leonardo .detail:nth-of-type(2) .painted { aspect-ratio: 3 / 2; }
+  .room--michelangelo .room__text { grid-column: 1 / span 4; }
+  .room--michelangelo .detail:nth-of-type(2) { grid-column: 1 / span 2; }
+  .room--michelangelo .detail:nth-of-type(3) { grid-column: 3 / span 2; }
+  .room--picasso .detail { grid-area: 1 / 1 / auto / span 7; }
+  .room--picasso .room__text { grid-area: 1 / 8 / auto / -1; }
+}
+
+/* a phone held sideways: the words stand beside the picture, and no picture is taller than the window */
+@media (min-width: 40rem) and (max-width: 59.99rem) and (max-height: 32rem) {
+  .masters { --fit: calc(100svh - 52px - 2 * var(--space-lg)); }
+  .five__grid, .five__note, .room.room { grid-template-columns: minmax(0, 1fr) min(55%, var(--fit) * 1.25); column-gap: var(--space-lg); }
+  .five__notes { grid-column: 1 / -1; }
+  .room.room > .room__text, .room.room > .detail:nth-of-type(n) { grid-column: auto; }
+  .room .painted { max-inline-size: calc(var(--fit) * 1.25); }
+  .room--michelangelo .detail:nth-of-type(n + 2) .painted { max-inline-size: calc(var(--fit) * 0.8); }
+}
+
+/* How it works: one street, four houses, each a step further along. On a phone the street has two halves. */
+.making { display: grid; gap: var(--space-xl); margin-block-start: var(--space-3xl); }
+.making__text { display: grid; gap: var(--space-md); }
+.making__steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); margin: 0; padding: 0; list-style: none; }
+.step { display: grid; align-content: start; gap: var(--space-md); }
+.step__text { display: grid; align-content: start; gap: var(--space-2xs); padding-inline-end: var(--space-lg); }
+.band { position: relative; aspect-ratio: 5 / 8; overflow: clip; background: var(--canvas-paper); color: var(--canvas-ink); }
+.band::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 var(--color-hairline), inset 0 -1px 0 var(--color-hairline); }
+.step:nth-child(odd) .band { border-start-start-radius: var(--radius-board); border-end-start-radius: var(--radius-board); }
+.step:nth-child(even) .band { border-start-end-radius: var(--radius-board); border-end-end-radius: var(--radius-board); }
+.step:first-child .band::after { box-shadow: inset 1px 1px 0 var(--color-hairline), inset 0 -1px 0 var(--color-hairline); }
+.step:nth-child(2) .band::after { box-shadow: inset -1px 1px 0 var(--color-hairline), inset 0 -1px 0 var(--color-hairline); }
+.band .painted, .band__flat { display: block; inline-size: 100%; block-size: 100%; aspect-ratio: auto; }
+.band .canvas { border-radius: 0; }
+.band .canvas::after { content: none; }
+.band g { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.band .band__raw { stroke: var(--canvas-faint); stroke-width: 3.5; }
+.band .band__corners { fill: var(--canvas-paper); stroke-width: 2.5; }
+.band__name { position: absolute; translate: -50% calc(-100% - var(--space-sm)); color: var(--canvas-muted); font: 500 0.875rem/1.25rem var(--font-sans); }
+@media (min-width: 40rem) {
+  .making__steps { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--space-lg); }
+  .step:nth-child(2) .band, .step:nth-child(3) .band { border-radius: 0; }
+  .step:nth-child(2) .band::after { box-shadow: inset 0 1px 0 var(--color-hairline), inset 0 -1px 0 var(--color-hairline); }
+}
+@media (min-width: 60rem) {
+  .making { margin-block-start: 176px; }
+  .making__text { grid-template-columns: repeat(11, minmax(0, 1fr)); gap: var(--space-lg); }
+  .making__text > h2 { grid-column: 1 / span 6; }
+  .making__text > p { grid-column: 7 / -1; }
+}
+
+/* The end: the same sketch five times, and each one opens the studio */
+.choose { display: grid; gap: var(--space-xl); margin-block-start: var(--space-3xl); }
+.choose__row { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.choice { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: var(--space-md); }
+.choice:active .choice__name { color: var(--color-muted); }
+.choice:focus-visible { outline-offset: var(--space-2xs); border-radius: var(--radius-board); }
+@media (hover: hover) { .choice:hover .choice__name { text-decoration: underline 1px; text-underline-offset: 0.2em; } }
+@media (min-width: 40rem) {
+  .choose__row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .choice { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+}
+@media (min-width: 60rem) {
+  .choose { margin-block-start: var(--space-4xl); }
+  .choose__row { gap: var(--space-lg); }
+}
+
+.sources { display: grid; gap: var(--space-lg); margin-block-start: var(--space-3xl); }
+.sources__row { display: grid; gap: var(--space-lg); margin: 0; }
+.sources__row > div { display: grid; align-content: start; justify-items: start; }
+.sources dt { color: var(--color-ink); }
+.sources dd { margin: 0; }
+.sources a { display: block; padding-block: var(--space-2xs); color: var(--color-muted); text-decoration: underline 1px; text-decoration-color: var(--color-edge); text-underline-offset: 3px; }
+@media (hover: hover) { .sources a:hover { color: var(--color-ink); } }
+@media (pointer: coarse) { .sources a { padding-block: var(--space-sm); } }
+@media (min-width: 40rem) { .sources__row { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); } }
+@media (min-width: 60rem) {
+  .sources { margin-block-start: 128px; }
+  .sources__row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
