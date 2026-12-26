@@ -3,7 +3,7 @@ name: windows
 on:
   workflow_dispatch:
     inputs:
-      what: { description: "draw, programs or compile", default: draw }
+      what: { description: "draw, programs, compile or fxc", default: draw }
       url: { description: "the site; empty: build this branch and use that", default: "https://vaninci.com" }
 permissions: { contents: read }
 jobs:
@@ -25,6 +25,7 @@ jobs:
         run: |
           BROWSER=$([ "${{ matrix.part }}" = 2 ] && echo edge || echo chrome)
           if [ "${{ inputs.what }}" = compile ]; then node tools/windows-compile.mjs chrome trial ${{ matrix.part }}/8; exit; fi
+          if [ "${{ inputs.what }}" = fxc ]; then node tools/windows-fxc.mjs trial out ${{ matrix.part }}/2; exit; fi
           URL="${{ inputs.url }}"
           if [ -z "$URL" ]; then npm run build > build.txt 2>&1 || { tail -20 build.txt; exit 1; }; URL=http://localhost:4400; PORT=4400 DATA_DIR=data node server/index.ts > server.txt 2>&1 & sleep 5; fi
           if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs $BROWSER $URL out; else node tools/windows.mjs $BROWSER $URL out; fi
