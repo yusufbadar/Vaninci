@@ -450,6 +450,23 @@ const HOLD = 500, SETTLE = 140, STILL = 6
 /** How far the wet ink runs ahead of a finger or a pen, in ms, for a picture is seen a little after it was drawn; and after how long without news it comes back. */
 const LEAD = 10, PAUSE = 24
 
+/**
+ * Calls back when a hand has held still for `ms`, unless it is told to stop. It counts from picture to picture, and one picture never
+ * counts for more than a tenth of a second: while a busy computer stands still, nobody can tell whether the hand does too. A
+ * browser reports where the pen has gone before it asks for the next picture, so a hand that moved on is heard first.
+ */
+export function whenStill(ms: number, done: () => void): () => void {
+  let left = ms, was = performance.now(), id = 0
+  const look = () => {
+    const now = performance.now()
+    left -= Math.min(100, now - was)
+    was = now
+    if (left > 0) id = requestAnimationFrame(look); else done()
+  }
+  id = requestAnimationFrame(look)
+  return () => cancelAnimationFrame(id)
+}
+
 interface Live {
   by: number
   /** The stroke and, with the mirror on, its twin. Their points grow. */
@@ -517,7 +534,7 @@ export class Board {
   private penAt = -Infinity
   private dab: { before: readonly Mark[]; after: readonly Mark[]; t: number } | null = null
   private pulse = 0
-  private rest = 0
+  private rest = () => {}
   private moulding = 0
   private leading = 0
   private quiet = 0
@@ -739,8 +756,8 @@ export class Board {
     if (Math.hypot(at.x - live.rx, at.y - live.ry) <= STILL) return
     live.rx = at.x
     live.ry = at.y
-    clearTimeout(this.rest)
-    if (live.far > 40 && LINES.has(live.marks[0]!.t)) this.rest = window.setTimeout(() => this.straighten(), HOLD)
+    this.rest()
+    if (live.far > 40 && LINES.has(live.marks[0]!.t)) this.rest = whenStill(HOLD, () => this.straighten())
   }
   /** The hand has held still for a moment: the stroke becomes the shape it looks like, if it looks like one. */
   private straighten() {
@@ -767,7 +784,7 @@ export class Board {
 
   private abandon() {
     const { live } = this
-    clearTimeout(this.rest)
+    this.rest()
     if (!live) return
     this.live = null
     this.paper.ink([], null)
@@ -776,7 +793,7 @@ export class Board {
   /** The pen lifts, at time `t` if that is known. `whole`: there was ink enough so far. */
   private finish(t?: number, whole = true) {
     const { live } = this
-    clearTimeout(this.rest)
+    this.rest()
     if (!live) return
     if (live.hand && !this.extend(live.hand.end(t))) whole = false
     const { form } = live, [own] = live.marks, { k } = this.box(), keep = (marks: Mark[]) => marks.map((m) => settle(m, live.terms))

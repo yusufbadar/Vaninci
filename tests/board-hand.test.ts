@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rng } from '../src/engine/color.ts'
 import { inkOf } from '../src/engine/scene/clean.ts'
 import type { Mark } from '../src/engine/types.ts'
-import { constrain, type Form, formOf, Hand, into, lift, pace, poured, PUFF, pulled, SHAKE, SprayCan } from '../src/studio/board.ts'
+import { constrain, type Form, formOf, Hand, into, lift, pace, poured, PUFF, pulled, SHAKE, SprayCan, whenStill } from '../src/studio/board.ts'
 import { settle } from '../src/studio/history.ts'
 import { nearest } from '../src/studio/raster.ts'
 
@@ -301,4 +301,31 @@ describe('the bucket', { timeout: 30_000 }, () => {
     const marks: Mark[] = [middle]
     expect(poured(marks, { ...fill(200, 1), p: [2000, 2000, 0.5] }).length).toBeLessThanOrEqual(2)
   })
+})
+
+describe('telling a hand that holds still from a computer that does', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  /** Pictures at these moments, in ms. Says at which one it was taken for holding still; `moves`: when the hand moved on. */
+  const heldAt = (pictures: number[], moves = Infinity) => {
+    let now = 0, next: (() => void) | null = null, held = -1
+    vi.stubGlobal('performance', { now: () => now })
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => { next = f; return 1 })
+    vi.stubGlobal('cancelAnimationFrame', () => { next = null })
+    const stop = whenStill(500, () => { held = now })
+    for (now of pictures) { if (now >= moves) stop(); const f = next as (() => void) | null; next = null; f?.() }
+    return held
+  }
+  const every = (ms: number, count: number, from = 0) => Array.from({ length: count }, (_, i) => from + (i + 1) * ms)
+
+  it('takes half a second at any usual pace', () => {
+    for (const ms of [8, 16, 33, 90]) { const held = heldAt(every(ms, 100)); expect(held).toBeGreaterThanOrEqual(500); expect(held).toBeLessThan(500 + ms) }
+  })
+  it('does not take a computer that stood still for a second for a hand that did', () => {
+    expect(heldAt([16, 32, 1032])).toBe(-1)
+    // the hand had moved on meanwhile, which is told before the first picture after it
+    expect(heldAt([16, 32, 1032, ...every(16, 60, 1032)], 1032)).toBe(-1)
+    // and if it did hold still, it is only a little later
+    expect(heldAt([16, 32, 1032, ...every(16, 60, 1032)])).toBeLessThan(1032 + 400)
+  })
+  it('says nothing once it is told to stop', () => expect(heldAt(every(16, 60), 300)).toBe(-1))
 })
