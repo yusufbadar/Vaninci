@@ -17,7 +17,7 @@ import type { Gfx, Target, Tex, Uniforms } from '../../gl.ts'
 import { COLOR, DIR, HEAD, NOISE } from '../../glsl/common.ts'
 import { rng } from '../../color.ts'
 import type { Kit } from '../../kit.ts'
-import { planner, planVS } from '../../plan.ts'
+import { ON_WINDOWS, planner, work } from '../../plan.ts'
 import type { Composition, RGB } from '../../types.ts'
 import { FOOTPRINTS, MARKS } from './brushes.ts'
 import { HANGS } from './hand.ts'
@@ -27,10 +27,14 @@ const COLS = 256, ROWS = 256
 const LAY = 0.45, LIFT = 0.4, TURN = 0.8
 
 /** What the hand (hand.ts) can read about a spot, and what it decides about a touch. */
-/** Water, air and walls, what grows, and all the rest: a program each. The numbers are those of Material. */
-export const SUBJECTS = 4
+/**
+ * Water 0, air and walls 1, what grows 2, all the rest 3; the numbers in the shader are those of Material. On Windows each is a
+ * program of its own (plan.ts). The underpainting is only air and water, and the first coat of things has no water.
+ */
+export const SUBJECT_OF = 'mat == 4 ? uPass == 5 ? 3 : 0 : mat <= 3 || uPass == 0 ? 1 : mat <= 7 ? 2 : 3'
+export const sharesOf = (pass: number) => pass === 0 ? [0, 1] : pass === 5 ? [1, 2, 3] : [0, 1, 2, 3]
 const TOUCH_GLSL = /* glsl */ `
-int subjectOf(int mat){ return mat == 4 ? 0 : mat <= 3 ? 1 : mat <= 7 ? 2 : 3; }
+int subjectOf(int mat){ return ${SUBJECT_OF}; }
 uniform sampler2D uAlbedo, uFlow, uForm, uGuide, uIds, uMirror;
 struct Field { vec2 p; vec3 lab; vec2 dir; float conf; vec3 n; float h, bulge, detail, glow; int mat, part; };
 struct Touch {
@@ -52,7 +56,7 @@ int matAt(vec2 q){ return int(idAt(q).r * 255.0 + 0.5); }
 int partAt(vec2 q){ return int(idAt(q).g * 255.0 + 0.5); }
 `
 
-const planGLSL = (hand: string, subject: number) => planVS(HEAD, `#define SUBJECT ${subject}
+const planGLSL = (hand: string, subject: number) => `#define SUBJECT ${subject}
 ${NOISE}${COLOR}${DIR}${SCENE_GLSL}
 uniform ivec2 uGrid; uniform uint uStride, uSalt; uniform vec2 uSize; uniform float uJitter, uLod; uniform int uPass;
 ${TOUCH_GLSL}
@@ -72,7 +76,7 @@ void plan(int i){
   if (t.alpha < 0.02 || t.len < 0.5 || t.wid < 0.3) return;
   o0 = vec4(t.p - cell, r2.w < 0.5 ? -t.len : t.len, r2.z < 0.5 ? -t.wid : t.wid);
   o1 = vec4(fromLab(t.lab), t.alpha); o2 = vec4(fromLab(t.lab2), t.height); o3 = vec4(t.ang, t.bend, t.brush, t.dry);
-}`, COLS)
+}`
 
 /* a touch is a shallow arc; negative length or width turns the footprint over so that few footprints look like many */
 const ARC = /* glsl */ `
@@ -320,8 +324,8 @@ export class Studio {
     return t.tex[0]!
   }
 
-  /** Work out one layer of touches now; they are laid when `lay` is called. With `subjects` a program for each works out its own share. */
-  strokes(label: string, hand: string, l: Layer, fields: Fields, su: SceneUniforms, extra: Uniforms, density = 1, subjects = 0) {
+  /** Work out one layer of touches now; they are laid when `lay` is called. `shared`: this hand can be split into subjects. */
+  strokes(label: string, hand: string, l: Layer, fields: Fields, su: SceneUniforms, extra: Uniforms, density = 1, shared = false) {
     const { g } = this, { gl } = g, k = Math.sqrt(Math.min(density, 1.25)) // the plan has room for a quarter more
     const cols = Math.max(1, Math.round(l.cols * k)), rows = Math.max(1, Math.round(l.rows * k)), count = cols * rows
     // a stride coprime with the count visits every cell once, in an order that shows no rows
@@ -330,22 +334,15 @@ export class Studio {
     while (gcd(stride, count) !== 1) stride += 2
     const used = Math.ceil(count / COLS), row = this.row, seg = l.seg ?? 2
     this.row += used
-    const shared = { uGrid: [cols, rows], uStride: stride, uSalt: l.salt ?? l.pass * 101 + 7, uRow: row }
+    const cells = { uGrid: [cols, rows], uStride: stride, uSalt: l.salt ?? l.pass * 101 + 7, uRow: row }
     this.jobs.push((into) => {
       const [p0, p1, p2, p3] = this.plan.tex as [Tex, Tex, Tex, Tex]
-      g.program('monet:ribbons', RIBBON_VS, LAY_FS).use({ ...shared, ...into, uSeg: seg, uPlan0: p0, uPlan1: p1, uPlan2: p2, uPlan3: p3 })
+      g.program('monet:ribbons', RIBBON_VS, LAY_FS).use({ ...cells, ...into, uSeg: seg, uPlan0: p0, uPlan1: p1, uPlan2: p2, uPlan3: p3 })
       gl.bindVertexArray(g.blank)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (seg + 1) * 2, count)
     })
-    g.bind(this.plan)
-    gl.disable(gl.BLEND)
-    gl.viewport(0, row, COLS, used) // the full-screen triangle is squeezed into this layer's rows
-    const values = { ...su, ...shared, uFlip: 0, uAlbedo: fields.albedo, uFlow: fields.flow, uForm: fields.form, uGuide: fields.guide, uIds: fields.ids, uInk: fields.inkTex, uMirror: this.mirror, uRows: used, uSize: l.size, uJitter: l.jitter ?? 1.3, uLod: l.lod ?? 0, uPass: l.pass, ...extra }
-    gl.bindVertexArray(g.blank)
-    for (let i = subjects ? 0 : -1; i < subjects; i++) {
-      planner(g, i < 0 ? label : `${label}:${i}`, planGLSL(hand, i)).use(values)
-      gl.drawArrays(gl.POINTS, 0, count)
-    }
+    const programs = (shared && ON_WINDOWS ? sharesOf(l.pass) : [-1]).map((i) => planner(g, i < 0 ? label : `${label}:${i}`, HEAD, planGLSL(hand, i), COLS))
+    work(g, programs, this.plan, row, count, { ...su, ...cells, uFlip: 0, uAlbedo: fields.albedo, uFlow: fields.flow, uForm: fields.form, uGuide: fields.guide, uIds: fields.ids, uInk: fields.inkTex, uMirror: this.mirror, uSize: l.size, uJitter: l.jitter ?? 1.3, uLod: l.lod ?? 0, uPass: l.pass, ...extra })
   }
 
   private placedAt = 0

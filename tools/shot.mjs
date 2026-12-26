@@ -9,6 +9,7 @@
  *   npm run shot -- --style vangogh --doodle house --crop 300,200,250,200 --w 2400   zoom to a detail
  *   npm run shot -- --style vangogh --doodle house --bench --w 320,1280   timings, all sizes in one browser launch
  *   options: --mode ID  --imagination 0..1  --time S  --drawing a.json,b.json  --out FILE  --no-inset
+ *            --windows  the way strokes are worked out on Windows (src/engine/plan.ts)
  *            --people [cat,family]  scenes drawn by real people instead of our own test doodles
  *            --staged  use the hints written into the test doodles instead of our own reading of them
  *            --link [FILE]  the picture other sites show for a link; with --seeds 1 it writes public/card.jpg,
@@ -43,6 +44,7 @@ try {
   const page = await browser.newPage()
   page.on('pageerror', (e) => console.error('page error:', e.message ?? e))
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warn') console.error(`${m.type()}:`, m.text()) })
+  if (args.includes('--windows')) await page.setUserAgent({ userAgent: 'Windows' })
   await page.setContent('<!doctype html><title>shot</title>')
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
 

@@ -12,7 +12,7 @@ import type { Gfx, Program, Target, Tex, Uniforms } from '../../gl.ts'
 import { rng } from '../../color.ts'
 import { BOARD_H, BOARD_W, Material, type Composition } from '../../types.ts'
 import { COLOR, DIR, HEAD, NOISE } from '../../glsl/common.ts'
-import { planner, planVS } from '../../plan.ts'
+import { planner, work } from '../../plan.ts'
 import { SKY_ALONE } from './currents.ts'
 
 /** [first, count] in the set below */
@@ -149,7 +149,7 @@ uint cellOf(int i){
   if (uPicked < 0) return (uint(i) * uStride + uSalt) % uint(uGrid.x * uGrid.y);
   ivec2 b = ivec2(texelFetch(uPick, ivec2(i % ${PLAN_COLS}, i / ${PLAN_COLS}), 0).rg * 255.0 + 0.5); return uint(b.x + b.y * 256);
 }`
-const planGLSL = (hand: string) => planVS(HEAD, `${NOISE}${COLOR}${DIR}${SCENE_GLSL}
+const planGLSL = (hand: string) => `${NOISE}${COLOR}${DIR}${SCENE_GLSL}
 uniform sampler2D uAlbedo, uFlow, uForm, uGuide, uIds;
 uniform vec2 uSize; uniform float uJitter, uLod, uZoom; uniform int uPass;
 ${CELL_GLSL}
@@ -174,7 +174,7 @@ void plan(int inst){
   o0 = vec4(s.p - cell, end[0]); o1 = vec4(end[1], atan(dir.y, dir.x), r0.w < 0.5 ? -s.wid : s.wid); o2 = vec4(fromLab(s.lab), s.dry);
   /* sixteen numbers must do: height rides on softness, red on green */
   vec3 two = fromLab(s.lab2); o3 = vec4(s.foot + min(s.wet, 0.96), floor(min(s.height, 3.0) * 20.0 + 0.5) + min(s.soft, 0.9), floor(two.r * 31.0 + r0.x * 0.999) * 64.0 + floor(two.g * 63.0 + 0.5), two.b);
-}`, PLAN_COLS)
+}`
 
 /** threads across one tile of linen */
 const THREADS = 96
@@ -332,7 +332,7 @@ export class Hand {
     return s
   }
 
-  program(label: string, hand: string): Program { return planner(this.g, `hand:${label}`, planGLSL(hand)) }
+  program(label: string, hand: string): Program { return planner(this.g, `hand:${label}`, HEAD, planGLSL(hand), PLAN_COLS) }
 
   /**
    * Fine strokes live on a few faces and flowers, and a dead stroke costs the card nearly as much as a live one. So the
@@ -404,12 +404,7 @@ export class Hand {
     if (row + used > PLAN_ROWS) throw new Error('van Gogh: more strokes than the plan holds')
     this.row += used
     const shared = { uGrid: [cols, rows], uStride: stride, uSalt: salt, uPicked: picked, uPick: this.pick, uRow: row }
-    g.bind(plan)
-    gl.disable(gl.BLEND)
-    gl.viewport(0, row, PLAN_COLS, used)
-    prog.use({ ...su, ...shared, uFlip: 0, uIds: fields.ids, uFlow: fields.flow, uAlbedo: fields.albedo, uForm: fields.form, uGuide: fields.guide, uRows: used, uSize: [l.size[0] * zoom, l.size[1] * zoom], uZoom: zoom, uJitter: l.jitter ?? 1, uLod: l.lod ?? 0, uPass: l.pass, ...extra })
-    gl.bindVertexArray(g.blank)
-    gl.drawArrays(gl.POINTS, 0, count)
+    work(g, [prog], plan, row, count, { ...su, ...shared, uFlip: 0, uIds: fields.ids, uFlow: fields.flow, uAlbedo: fields.albedo, uForm: fields.form, uGuide: fields.guide, uSize: [l.size[0] * zoom, l.size[1] * zoom], uZoom: zoom, uJitter: l.jitter ?? 1, uLod: l.lod ?? 0, uPass: l.pass, ...extra })
     this.queue.push(() => {
       const [p0, p1, p2, p3] = plan.tex as [Tex, Tex, Tex, Tex]
       g.program('hand:ribbon', RIBBON_VS, INK_FS).use({ ...shared, ...this.cloth, uBrush: brush, uSeg: seg, uPlan0: p0, uPlan1: p1, uPlan2: p2, uPlan3: p3 })

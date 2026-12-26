@@ -12,7 +12,7 @@ import { FINISH, HAND, TUBES } from './monet/hand.ts'
 import { look, type Mode } from './monet/palette.ts'
 import { small, trails } from './monet/lines.ts'
 import { luckOf, stage, stageOf } from './monet/stage.ts'
-import { Studio, type Touches, SUBJECTS } from './monet/studio.ts'
+import { Studio, type Touches } from './monet/studio.ts'
 
 const MODES: Mode[] = ['giverny', 'sunrise', 'haystack']
 const GROUND: Record<Mode, [string, number]> = { giverny: ['d6ccb4', 0.62], sunrise: ['a89f8d', 0.8], haystack: ['cdbfae', 0.72] }
@@ -61,7 +61,7 @@ export const monet: Style = {
     const { gone, ...wind } = studio.settle(comp, [fine, set.afloat], skyOf(scene, m), scene.seed % 1000, morph >= 1)
     const world = { ...hang, ...set.veil, ...wind, uFace: [...set.faces, ...Array<number>(48 - set.faces.length).fill(0)], uFaces: set.faces.length < 12 ? -set.faces.length / 8 : set.faces.length / 12, uWetSun: set.wetSun ? 1 : 0, uTubes: TUBES.flatMap((r) => toLab(l.role(r, scene.night))), uPlace: set.place, uMode: MODES.indexOf(m), uCloudy: scene.objects.some((o) => o.kind === 'cloud') ? 0.1 : 0.5, uStorm: scene.objects.some((o) => o.kind === 'lightning') ? 1 : scene.objects.some((o) => o.kind === 'rain') ? 0.7 : 0 }
     const seg = set.faces.length || scene.objects.some((o) => BEASTS.has(o.kind)) ? [0, 5, 4, 3] : [] // hair and fur are long bent strokes: with two pieces each would have a corner
-    const layer = (pass: number, cols: number, rows: number, size: [number, number], lod: number, uTime = su.uTime) => studio.strokes(`monet:hand`, HAND, { cols, rows, size, pass, lod, seg: seg[pass] || 2 }, fields, { ...uniforms, uTime }, world, kit.density, SUBJECTS)
+    const layer = (pass: number, cols: number, rows: number, size: [number, number], lod: number, uTime = su.uTime) => studio.strokes(`monet:hand`, HAND, { cols, rows, size, pass, lod, seg: seg[pass] || 2 }, fields, { ...uniforms, uTime }, world, kit.density, true)
     let row = morph >= 1 ? lines.get(comp) : undefined
     if (!row) { row = trails(comp, scene, l, m, set, morph); if (morph >= 1) lines.set(comp, row) }
     const [tone, keep] = GROUND[m]
