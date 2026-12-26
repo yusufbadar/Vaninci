@@ -1,0 +1,18 @@
+# Draws on the running site in Chrome and Edge on Windows. Only by hand: Actions, "windows", Run workflow. It publishes nothing.
+name: windows
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  draw:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { browser: [chrome, edge] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node tools/windows.mjs ${{ matrix.browser }} https://vaninci.com out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.browser }}", path: out }
