@@ -1,35 +1,32 @@
-# Draws on the running site in Chrome and Edge on Windows, and times the paint programs. Only by hand. It publishes nothing.
+# Draws on the running site, or on this branch, in Chrome and Edge on Windows, and times the paint programs there. Only by hand. It publishes nothing.
 name: windows
 on:
   workflow_dispatch:
     inputs:
-      what: { description: "draw, programs, compile, fxc or hlsl", default: draw }
+      what: { description: "draw or programs", default: draw }
       url: { description: "the site, or branch: build this branch and use that", default: "https://vaninci.com" }
 permissions: { contents: read }
 jobs:
   look:
     runs-on: windows-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    strategy: { fail-fast: false, matrix: { browser: [chrome, edge] } }
     steps:
       - uses: actions/checkout@v4
-        if: contains('compile hlsl', inputs.what) || matrix.part <= 2
       - uses: actions/setup-node@v4
-        if: contains('compile hlsl', inputs.what) || matrix.part <= 2
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts --no-audit --no-fund
-        if: contains('compile hlsl', inputs.what) || matrix.part <= 2
       - name: look
-        if: contains('compile hlsl', inputs.what) || matrix.part <= 2
         shell: bash
         run: |
-          BROWSER=$([ "${{ matrix.part }}" = 2 ] && echo edge || echo chrome)
-          if [ "${{ inputs.what }}" = compile ]; then node tools/windows-compile.mjs chrome trial ${{ matrix.part }}/8; exit; fi
-          if [ "${{ inputs.what }}" = hlsl ]; then node tools/windows-hlsl.mjs trial ${{ matrix.part }}/8; exit; fi
-          if [ "${{ inputs.what }}" = fxc ]; then node tools/windows-fxc.mjs trial out ${{ matrix.part }}/2; exit; fi
           URL="${{ inputs.url }}"
-          if [ "$URL" = branch ]; then npm run build > build.txt 2>&1 || { tail -20 build.txt; exit 1; }; URL=http://localhost:4400; PORT=4400 DATA_DIR=data node server/index.ts > server.txt 2>&1 & for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4400/ && break; sleep 1; done; echo "== the branch itself, $(git rev-parse --short HEAD)"; fi
-          if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs $BROWSER $URL out; node tools/windows-together.mjs out; else node tools/windows.mjs $BROWSER $URL out; fi
+          if [ "$URL" = branch ]; then
+            npm run build > build.txt 2>&1 || { tail -20 build.txt; exit 1; }
+            PORT=4400 DATA_DIR=data node server/index.ts > server.txt 2>&1 &
+            URL=http://localhost:4400
+            for i in $(seq 1 30); do curl -sf -o /dev/null $URL/ && break; sleep 1; done
+          fi
+          if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs ${{ matrix.browser }} $URL out; node tools/windows-together.mjs out; else node tools/windows.mjs ${{ matrix.browser }} $URL out; fi
       - uses: actions/upload-artifact@v4
-        if: always() && !contains('compile hlsl', inputs.what) && matrix.part <= 2
-        with: { name: "part-${{ matrix.part }}", path: out }
+        if: always()
+        with: { name: "${{ matrix.browser }}", path: out }
