@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rng } from '../src/engine/color.ts'
 import { inkOf } from '../src/engine/scene/clean.ts'
 import type { Mark } from '../src/engine/types.ts'
-import { constrain, type Form, formOf, Hand, into, lift, pace, poured, PUFF, pulled, SHAKE, SprayCan, whenStill } from '../src/studio/board.ts'
+import { constrain, type Form, formOf, Hand, into, lift, movedOn, pace, poured, PUFF, pulled, SHAKE, SprayCan, whenStill } from '../src/studio/board.ts'
 import { settle } from '../src/studio/history.ts'
 import { nearest } from '../src/studio/raster.ts'
 
@@ -326,6 +326,15 @@ describe('telling a hand that holds still from a computer that does', () => {
     expect(heldAt([16, 32, 1032, ...every(16, 60, 1032)], 1032)).toBe(-1)
     // and if it did hold still, it is only a little later
     expect(heldAt([16, 32, 1032, ...every(16, 60, 1032)])).toBeLessThan(1032 + 400)
+  })
+  it('goes by when a hand moved on, not by when that was heard', () => {
+    const from = { x: 100, y: 100, t: 1000 }, at = (clientX: number, timeStamp: number) => ({ clientX, clientY: 100, timeStamp })
+    expect(movedOn(from, [at(130, 1016)], 500)).toBe(true)
+    expect(movedOn(from, [at(130, 1700)], 500)).toBe(false)
+    // a tremble is not a way, and of several places the first one away counts
+    expect(movedOn(from, [at(103, 1200)], 500)).toBe(null)
+    expect(movedOn(from, [at(102, 1010), at(140, 1030), at(400, 1900)], 500)).toBe(true)
+    expect(movedOn(from, [at(102, 1010), at(140, 1640)], 500)).toBe(false)
   })
   it('says nothing once it is told to stop', () => expect(heldAt(every(16, 60), 300)).toBe(-1))
 })

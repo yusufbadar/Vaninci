@@ -453,7 +453,7 @@ const LEAD = 10, PAUSE = 24
 /**
  * Calls back when a hand has held still for `ms`, unless it is told to stop. It counts from picture to picture, and one picture never
  * counts for more than a tenth of a second: while a busy computer stands still, nobody can tell whether the hand does too. A
- * browser reports where the pen has gone before it asks for the next picture, so a hand that moved on is heard first.
+ * browser that keeps up reports where the pen has gone before it asks for the next picture; for one that does not, see `movedOn`.
  */
 export function whenStill(ms: number, done: () => void): () => void {
   let left = ms, was = performance.now(), id = 0
@@ -465,6 +465,16 @@ export function whenStill(ms: number, done: () => void): () => void {
   }
   id = requestAnimationFrame(look)
   return () => cancelAnimationFrame(id)
+}
+
+/**
+ * The first of these places, on screen and with their times, where a hand has clearly left `from`: did it go on without having held
+ * still for `ms`? A browser with much to do can tell of a movement long after it happened, but it does say when that was. Null
+ * while the hand is still there.
+ */
+export function movedOn(from: { x: number; y: number; t: number }, places: readonly { clientX: number; clientY: number; timeStamp: number }[], ms: number): boolean | null {
+  const left = places.find((p) => Math.hypot(p.clientX - from.x, p.clientY - from.y) > STILL)
+  return left ? left.timeStamp - from.t < ms : null
 }
 
 interface Live {
@@ -484,11 +494,12 @@ interface Live {
   heard: { pts: number[]; t: number } | null
   /** How far it went, in screen pixels. */
   far: number
-  /** Where the hand was last seen moving on, on screen. */
+  /** Where the hand was last seen moving on, on screen, and when that was, by the clock of the events. */
   rx: number
   ry: number
-  /** The shape it became because the hand held still: the hand's own line, where the hand was then, and when. */
-  form: { of: Form; raw: number[]; from: [number, number]; t: number } | null
+  rt: number
+  /** The shape it became because the hand held still: the hand's own line, where the hand was then, and when; and what it takes to go back, until it is certain that the hand did hold still. */
+  form: { of: Form; raw: number[]; from: [number, number]; t: number; back: { hand: Hand; marks: Mark[] } | null } | null
 }
 interface Demo { marks: readonly Mark[]; stop(how: 'done' | 'stopped'): void }
 
@@ -701,7 +712,7 @@ export class Board {
 
   private begin(by: number, marks: Mark[], terms: Terms, hand: Hand | null = null, can: SprayCan | null = null) {
     const { x, y } = this.at
-    this.live = { by, marks, hand, can, terms, way: 0, t: performance.now(), sx: x, sy: y, heard: null, far: 0, rx: x, ry: y, form: null }
+    this.live = { by, marks, hand, can, terms, way: 0, t: performance.now(), sx: x, sy: y, heard: null, far: 0, rx: x, ry: y, rt: 0, form: null }
     this.events.live?.({ ...marks[0]!, p: marks[0]!.p.slice() }, marks.length > 1)
     this.wet()
     if (can) this.spray(can)
@@ -751,11 +762,12 @@ export class Board {
   }
 
   /** Winds up the clock again whenever the hand moves on. */
-  private watch(live: Live) {
+  private watch(live: Live, t: number) {
     const { at } = this
     if (Math.hypot(at.x - live.rx, at.y - live.ry) <= STILL) return
     live.rx = at.x
     live.ry = at.y
+    live.rt = t
     this.rest()
     if (live.far > 40 && LINES.has(live.marks[0]!.t)) this.rest = whenStill(HOLD, () => this.straighten())
   }
@@ -765,9 +777,25 @@ export class Board {
     if (!live?.hand || !own || !ruler) return
     const raw = [...own.p, ...live.hand.loose], b = around(raw, 0, raw.length / 3, 0), of = formOf(ruler({ ...own, p: raw }).prim, raw)
     if (!of || Math.hypot(b.w, b.h) < Math.max(40 / this.box().k, own.s * 1.2)) return
-    live.form = { of, raw, from: this.spot(this.at.x, this.at.y), t: performance.now() }
+    live.form = { of, raw, from: this.spot(this.at.x, this.at.y), t: performance.now(), back: { hand: live.hand, marks: live.marks } }
     live.hand = null
     this.mould()
+  }
+  /** News of the hand after its line became a shape. If it never held still, it was only heard late, and the line goes on as it was drawn. */
+  private resume(live: Live, e: PointerEvent): boolean {
+    const { form } = live, all = e.getCoalescedEvents?.() ?? []
+    if (!form?.back) return false
+    const on = movedOn({ x: live.rx, y: live.ry, t: live.rt }, all.length ? all : [e], HOLD)
+    if (on) this.unform(live, form.back)
+    else if (on === false) form.back = null
+    return !!on
+  }
+  private unform(live: Live, { hand, marks }: { hand: Hand; marks: Mark[] }) {
+    cancelAnimationFrame(this.moulding)
+    live.form = null
+    live.hand = hand
+    live.marks = marks
+    this.events.live?.({ ...marks[0]!, p: [...marks[0]!.p, ...hand.loose] }, marks.length > 1)
   }
   /** Draws the stroke as the shape it has become, on its way there and while the hand still pulls at it. */
   private mould(square = false) {
@@ -795,6 +823,8 @@ export class Board {
     const { live } = this
     this.rest()
     if (!live) return
+    // the hand was gone before it could have held still
+    if (live.form?.back && t !== undefined && t - live.rt < HOLD) this.unform(live, live.form.back)
     if (live.hand && !this.extend(live.hand.end(t))) whole = false
     const { form } = live, [own] = live.marks, { k } = this.box(), keep = (marks: Mark[]) => marks.map((m) => settle(m, live.terms))
     // a click with a shape tool is not a shape
@@ -942,13 +972,14 @@ export class Board {
     const { live } = this
     if (!live || live.by !== e.pointerId) { this.dress(); return }
     if (e.pointerType === 'mouse' && !(e.buttons & 1)) return this.finish()
+    if (this.resume(live, e)) live.heard = null
     const { hand, can } = live
     if (live.form) this.mould(e.shiftKey)
     else if (!hand && !can) this.corner(e.shiftKey)
     if (!hand && !can) return this.dress()
     // a mouse has a ring that is drawn along with the ink; a finger and a pen are always ahead of it
     this.go(live.heard ? live.heard.pts.splice(0) : this.follow(e, live), !!hand && e.pointerType !== 'mouse')
-    if (hand) this.watch(live)
+    if (hand) this.watch(live, e.timeStamp)
     this.dress()
   }
   /** Takes in all that an event tells of the pen's way. Gives the points the painter should know. */
@@ -969,7 +1000,9 @@ export class Board {
    */
   private hear(e: PointerEvent) {
     const { live } = this
-    if (!live?.hand || live.by !== e.pointerId || (e.pointerType === 'mouse' && !(e.buttons & 1))) return
+    if (!live || live.by !== e.pointerId || (e.pointerType === 'mouse' && !(e.buttons & 1))) return
+    this.resume(live, e)
+    if (!live.hand) return
     const { pts, t } = (live.heard ??= { pts: [], t: 0 })
     pts.push(...this.follow(e, live))
     // some mice speak a thousand times a second
