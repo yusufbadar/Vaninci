@@ -4,7 +4,7 @@
  * which a hand would have made it, as those of a real mouse do: a busy computer delivers them late, but it knows when they were. Reads only.
  *   node tools/windows-hand.mjs chrome|edge URL OUT [rounds]
  */
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 
@@ -43,7 +43,8 @@ for (let round = 0; round < Number(rounds); round++) for (const artist of ['mich
     }
     await wait(300)
     // there has to be ink at the peak and at the two lower corners
-    const shot = await sheet.screenshot({ path: path.join(out, `${which}-${name}.png`), encoding: 'base64' })
+    const shot = await sheet.screenshot({ encoding: 'base64' })
+    writeFileSync(path.join(out, `${which}-${name}.png`), shot, 'base64')
     const ink = await page.evaluate(async (shot, spots) => {
       const bytes = Uint8Array.from(atob(shot), (c) => c.charCodeAt(0)), picture = await createImageBitmap(new Blob([bytes])), c = new OffscreenCanvas(picture.width, picture.height).getContext('2d')
       c.drawImage(picture, 0, 0)
