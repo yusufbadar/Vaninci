@@ -58,7 +58,9 @@ export async function build({ dist, out, home, seeds = path.join(root, 'server/s
   }
   put('404.html', fillPage(files.page('lost')!, { card: LOST, picture: null, url: null }))
   // In this folder every name has a hash in it, so what is there never changes.
-  cached.push(['/assets/*', 'public, max-age=31536000, immutable'])
+  // Not for a year, though their names never change: Cloudflare says the same of a file that is not there. Whoever comes in the seconds
+  // in which a new version spreads would keep that answer, and a page that never opens. The service worker keeps them anyway.
+  cached.push(['/assets/*', 'no-cache'])
   for (const url of files.urls()) {
     const { body, cache } = files.find(url)!
     put(url, body)

@@ -58,7 +58,8 @@ describe('what is handed to Cloudflare', () => {
     for (const url of urls) {
       const res = await eve.get(url)
       expect(res.status, url).toBe(200)
-      expect(headersFor(url), url).toEqual(Object.fromEntries(ours.map((name) => [name, res.headers.get(name)])))
+      // but for one: our own server never says that a missing file is missing for a year, Cloudflare would
+      expect(headersFor(url), url).toEqual({ ...Object.fromEntries(ours.map((name) => [name, res.headers.get(name)])), ...(url.startsWith('/assets/') && { 'cache-control': 'no-cache' }) })
     }
     // A header that http.ts learns one day has to be in this list too.
     expect(Object.keys(headersFor('/')).sort()).toEqual([...ours].sort())
