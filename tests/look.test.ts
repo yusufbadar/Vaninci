@@ -12,7 +12,7 @@ const html = read('index.html'), scripts = [...html.matchAll(/<script>([^]*?)<\/
 /** The page's head as the script finds it, in a browser that answers for its storage with `get`. */
 function start(get: (key: string) => string | null) {
   const root = { dataset: { theme: 'light' }, style: { colorScheme: '' } }, meta = { content: '#f5f5f5', dataset: { dark: '#1d1d1f' } }
-  runInNewContext(scripts[0]!, { localStorage: { getItem: get }, document: { documentElement: root, querySelector: () => meta } })
+  runInNewContext(scripts[0]!, { window: {}, addEventListener: () => {}, localStorage: { getItem: get }, document: { documentElement: root, querySelector: () => meta } })
   return [root.dataset.theme, root.style.colorScheme, meta.content]
 }
 
@@ -50,5 +50,28 @@ describe('light and dark', () => {
       const v = [r!, g!, b!].map((x) => parseInt(x, 16))
       if (name !== 'color-error' && name !== 'color-focus') expect(Math.max(...v) - Math.min(...v), name).toBeLessThanOrEqual(8)
     }
+  })
+})
+
+describe('a hand that is faster than the line', () => {
+  /** What the script writes down of these events. */
+  const heard = (events: { type: string; on?: string; [key: string]: unknown }[], consumed = false) => {
+    const page: { early?: { type: string }[] | undefined } = {}, hear: Record<string, (e: object) => void> = {}
+    runInNewContext(scripts[0]!, { window: page, addEventListener: (type: string, f: (e: object) => void) => { hear[type] = f }, localStorage: { getItem: () => null }, document: {} })
+    if (consumed) page.early = undefined
+    for (const { on = '.paper__sheet', ...e } of events) hear[e.type]!({ isPrimary: true, button: 0, target: { closest: (what: string) => (what === on ? {} : null) }, ...e })
+    return page.early?.map((e) => e.type)
+  }
+  const down = { type: 'pointerdown' }, move = { type: 'pointermove' }, up = { type: 'pointerup' }
+
+  it('remembers a stroke on the sheet, to its end', () => {
+    expect(heard([move, down, move, { ...move, on: 'elsewhere' }, { ...up, on: 'elsewhere' }])).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointerup'])
+    // with every place a browser has gathered into one event
+    expect(heard([down, { ...move, getCoalescedEvents: () => [move, move, move] }])).toHaveLength(4)
+  })
+  it('leaves everything else alone', () => {
+    expect(heard([{ ...down, on: 'button' }, move, up])).toEqual([])
+    expect(heard([{ ...down, button: 2 }, { ...down, isPrimary: false }])).toEqual([])
+    expect(heard([down, move], true)).toBe(undefined)
   })
 })

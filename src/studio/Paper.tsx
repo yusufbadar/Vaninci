@@ -8,7 +8,7 @@ import { set, useStudio, widthOf } from './store.ts'
 /** The left board: the visitor's own drawing. */
 export function Paper() {
   const sheet = useRef<HTMLDivElement>(null)
-  useEffect(() => open(sheet.current!), [])
+  useEffect(() => { const close = open(sheet.current!); catchUp(sheet.current!); return close }, [])
   const notice = useStudio((s) => s.notice), can = useStudio((s) => s.can), mirror = useStudio((s) => s.mirror), blank = useStudio((s) => s.blank), who = useStudio((s) => master(s.artist).short)
   const corner = useCorners(sheet), focus = () => sheet.current!.querySelector<HTMLElement>('.ink')!.focus({ preventScroll: true })
   // a button that switches itself off under the keyboard hands its place to the paper
@@ -67,10 +67,20 @@ function useCorners(sheet: RefObject<HTMLDivElement | null>) {
   }
 }
 
+/**
+ * On a slow line the sheet is there long before the board that draws on it. The script in index.html writes down what a hand does
+ * meanwhile, and the board hears of it now. A stroke that is still going on goes on.
+ */
+function catchUp(sheet: HTMLElement) {
+  const page = window as { early?: globalThis.PointerEvent[] | undefined }, { early } = page, ink = sheet.querySelector('.ink')
+  page.early = undefined
+  early?.forEach((e) => ink?.dispatchEvent(again(e.type, e, e.buttons)))
+}
+
 /** The same movement once more, at the time it really happened: the pen's speed shapes the line. */
-function again(type: string, e: globalThis.PointerEvent): Event {
+function again(type: string, e: globalThis.PointerEvent, buttons = 1): Event {
   const { pointerId, pointerType, isPrimary, pressure, width, height, clientX, clientY, shiftKey, timeStamp } = e
-  const copy = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType, isPrimary, pressure, width, height, clientX, clientY, shiftKey, button: type === 'pointerdown' ? 0 : -1, buttons: 1 })
+  const copy = new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType, isPrimary, pressure, width, height, clientX, clientY, shiftKey, button: type === 'pointerdown' ? 0 : -1, buttons })
   return Object.defineProperty(copy, 'timeStamp', { value: timeStamp })
 }
 

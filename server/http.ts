@@ -6,7 +6,7 @@ import type { Context } from 'hono'
 import { refuse } from './rules.ts'
 
 /** The one script that may stand in a page itself, and only word for word: it puts on the dark look before the first picture (index.html). tests/look.test.ts says what to write here when it changes. */
-const LOOK = "'sha256-T/GjRMkCXXpx7nuxo+tQ2T/nklNgtwL7WxRTCrqlKGA='"
+const LOOK = "'sha256-jjVYHbCQCqyDlILYp22eHZEmL1Jr6AZcsBAZwSFkXr0='"
 /** Our pages load everything from this server. Workers and pictures may also be made on the spot, and WebAssembly may run (native/); text as code may not. */
 const PAGE = ["default-src 'self'", `script-src 'self' 'wasm-unsafe-eval' ${LOOK}`, "connect-src 'self'", "font-src 'self'", "worker-src 'self' blob:", "img-src 'self' data: blob:",
   "style-src 'self'", "style-src-attr 'unsafe-inline'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ')

@@ -6,7 +6,7 @@
     <title>Vaninci</title>
     <meta name="description" content="Draw on the left. It is painted on the right as you draw, in the manner of Van Gogh, Leonardo, Picasso, Monet or Michelangelo. Free, no account, in your browser." />
     <meta name="theme-color" content="#f5f5f5" data-dark="#1d1d1f" />
-    <script>try{if(localStorage.getItem('vaninci:look')=='dark'){const r=document.documentElement,m=document.querySelector('[data-dark]');r.dataset.theme=r.style.colorScheme='dark';m.content=m.dataset.dark}}catch{}</script>
+    <script>try{if(localStorage.getItem('vaninci:look')=='dark'){const r=document.documentElement,m=document.querySelector('[data-dark]');r.dataset.theme=r.style.colorScheme='dark';m.content=m.dataset.dark}}catch{}window.early=[];for(const t of['down','move','up','cancel'])addEventListener('pointer'+t,e=>{const l=window.early,c=t=='move'&&e.getCoalescedEvents?.()||[];if(l&&e.isPrimary&&l.length<9999&&(t=='down'?!e.button&&e.target.closest?.('.paper__sheet'):l.length))l.push(...c.length?c:[e])},true)</script>
     <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

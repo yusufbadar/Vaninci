@@ -24,6 +24,8 @@ body:has(> #root .studio) { background: var(--color-stage); }
 /* ---------------------------------------------------------------- the paper */
 .paper { grid-area: paper; background: var(--canvas-paper); color: var(--canvas-ink); box-shadow: 0 0 0 1px var(--color-rule); }
 .paper__sheet, .paper__own { position: absolute; inset: 0; }
+/* a finger may draw before the board is there */
+.paper__sheet { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* On a blank sheet: an invitation, and the way back to the drawing from before */
 .paper__hint { position: absolute; inset: auto 0 var(--space-lg); display: grid; justify-items: center; text-align: center; font: 400 1.0625rem/1.5rem var(--font-sans); color: var(--canvas-muted); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--dur-short) var(--ease-out), visibility var(--dur-short); }
 .paper__hint[data-on] { opacity: 1; visibility: visible; }
