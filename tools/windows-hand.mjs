@@ -19,7 +19,7 @@ for (let round = 0; round < Number(rounds); round++) for (const artist of ['mich
   try {
     await page.setViewport({ width: 1366, height: 650 })
     await page.goto(`${url}/?artist=${artist}`, { waitUntil: 'load', timeout: 60_000 })
-    const sheet = await page.waitForSelector('.paper__sheet', { timeout: 30_000 }), { x, y, width, height } = await sheet.boundingBox()
+    const sheet = await page.waitForSelector('.paper__sheet:has(canvas)', { timeout: 30_000 }), { x, y, width, height } = await sheet.boundingBox()
     await page.evaluate(() => {
       const told = globalThis.told = []
       for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(type, (e) => told.push([type.slice(7), e.getCoalescedEvents?.().length ?? 0, Math.round(e.timeStamp), Math.round(performance.now()), Math.round(e.clientX), Math.round(e.clientY)]), true)

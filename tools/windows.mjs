@@ -21,20 +21,21 @@ for (const artist of ['vangogh', 'leonardo', 'picasso', 'monet', 'michelangelo']
   page.on('workercreated', (w) => w.on('console', (m) => hear(`painter ${m.type()}: ${m.text()}`)))
   try {
     await page.setViewport({ width: 1366, height: 650 })
-    const answer = await page.goto(`${url}/?artist=${artist}`, { waitUntil: 'load', timeout: 60_000 }), sheet = await page.waitForSelector('.paper__sheet', { timeout: 30_000 })
+    const answer = await page.goto(`${url}/?artist=${artist}`, { waitUntil: 'load', timeout: 60_000 }), sheet = await page.waitForSelector('.paper__sheet:has(canvas)', { timeout: 30_000 })
     if (artist === 'vangogh') console.log(await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); return g ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'NO WEBGL2' }))
-    const { x, y, width, height } = await sheet.boundingBox()
+    const { x, y, width, height } = await sheet.boundingBox(), cdp = await page.createCDPSession()
     for (const pts of [[[300, 400], [300, 650], [700, 650], [700, 400], [300, 400]], [[270, 410], [500, 220], [730, 410]]]) {
       const at = pts.map(([a, b]) => [x + a / 1000 * width, y + b / 800 * height])
-      await page.mouse.move(...at[0]); await page.mouse.down()
-      // Like a hand, which does not wait for the computer: one that did would stop for seconds, and a pen held still has its shape put right.
-      const steps = []
-      for (let i = 1; i < at.length; i++) for (let k = 1; k <= 10; k++) {
-        steps.push(page.mouse.move(at[i - 1][0] + (at[i][0] - at[i - 1][0]) * k / 10, at[i - 1][1] + (at[i][1] - at[i - 1][1]) * k / 10))
+      // Like a hand, which does not wait for the computer: every movement carries the time at which it was made, as those of a real mouse do,
+      // however late a busy computer delivers it. Otherwise it would seem to hold still, and a pen held still has its shape put right.
+      const from = Date.now(), steps = [], mouse = (type, [x, y], ms, down) => steps.push(cdp.send('Input.dispatchMouseEvent', { type, x, y, timestamp: ms / 1000, button: type === 'mouseMoved' && !down ? 'none' : 'left', buttons: down ? 1 : 0, clickCount: type === 'mouseMoved' ? 0 : 1 }))
+      mouse('mouseMoved', at[0], from, false); mouse('mousePressed', at[0], from, true)
+      for (let i = 1, n = 1; i < at.length; i++) for (let k = 1; k <= 10; k++, n++) {
+        mouse('mouseMoved', [at[i - 1][0] + (at[i][0] - at[i - 1][0]) * k / 10, at[i - 1][1] + (at[i][1] - at[i - 1][1]) * k / 10], from + n * 16, true)
         await wait(16)
       }
+      mouse('mouseReleased', at.at(-1), from + at.length * 160, false)
       await Promise.all(steps)
-      await page.mouse.up()
     }
     const painting = await page.$('.painting'), from = Date.now()
     let took = 0, words = ''
