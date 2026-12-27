@@ -27,7 +27,13 @@ for (const artist of ['vangogh', 'leonardo', 'picasso', 'monet', 'michelangelo']
     for (const pts of [[[300, 400], [300, 650], [700, 650], [700, 400], [300, 400]], [[270, 410], [500, 220], [730, 410]]]) {
       const at = pts.map(([a, b]) => [x + a / 1000 * width, y + b / 800 * height])
       await page.mouse.move(...at[0]); await page.mouse.down()
-      for (const p of at.slice(1)) await page.mouse.move(...p, { steps: 5 })
+      // Like a hand, which does not wait for the computer: one that did would stop for seconds, and a pen held still has its shape put right.
+      const steps = []
+      for (let i = 1; i < at.length; i++) for (let k = 1; k <= 10; k++) {
+        steps.push(page.mouse.move(at[i - 1][0] + (at[i][0] - at[i - 1][0]) * k / 10, at[i - 1][1] + (at[i][1] - at[i - 1][1]) * k / 10))
+        await wait(16)
+      }
+      await Promise.all(steps)
       await page.mouse.up()
     }
     const painting = await page.$('.painting'), from = Date.now()
