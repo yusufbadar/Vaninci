@@ -3,7 +3,7 @@ name: windows
 on:
   workflow_dispatch:
     inputs:
-      what: { description: "draw or programs", default: draw }
+      what: { description: "draw, programs or hand", default: draw }
       url: { description: "the site, or branch: build this branch and use that", default: "https://vaninci.com" }
 permissions: { contents: read }
 jobs:
@@ -26,7 +26,7 @@ jobs:
             URL=http://localhost:4400
             for i in $(seq 1 30); do curl -sf -o /dev/null $URL/ && break; sleep 1; done
           fi
-          if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs ${{ matrix.browser }} $URL out; node tools/windows-together.mjs out; else node tools/windows.mjs ${{ matrix.browser }} $URL out; fi
+          if [ "${{ inputs.what }}" = programs ]; then node tools/windows-programs.mjs ${{ matrix.browser }} $URL out; node tools/windows-together.mjs out; elif [ "${{ inputs.what }}" = hand ]; then node tools/windows-hand.mjs ${{ matrix.browser }} $URL out; else node tools/windows.mjs ${{ matrix.browser }} $URL out; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.browser }}", path: out }
